@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoadDesk · Manual J & S for heat pump rebates, back in 24 hours</title>
-<meta name="description" content="Rebate-ready ACCA Manual J load calculations and Manual S equipment selection for HVAC contractors. NYS Clean Heat, Mass Save and permits. $99 per job, back within one business day.">
+<title>LoadDesk · Room-by-room heat pump load calculations, back in one business day</title>
+<meta name="description" content="Room-by-room heating and cooling load calculations with an equipment sizing check, for HVAC contractors. Built on the ASHRAE residential method. $79 per job, back within one business day.">
 <style>
   :root { --ink:#14212b; --muted:#5b6b78; --line:#e3e8ec; --bg:#f7f9fa; --accent:#0b6e4f; --accent2:#e8f4ef; --warn:#8a5a00; }
   * { box-sizing:border-box; }
@@ -62,19 +62,19 @@
 </div></header>
 
 <div class="hero"><div class="wrap">
-  <h1>Your Manual J and Manual S, rebate-ready, back in one business day.</h1>
-  <p class="lead">Send us the address, a few photos or plans, and the equipment you're quoting. We return the load calculation and equipment selection your NYS Clean Heat, Mass Save or permit submission needs, for $99 a job. If the program reviewer rejects it and we can't fix it, you get your money back.</p>
+  <h1>Room-by-room heat pump load calcs, back in one business day.</h1>
+  <p class="lead">Send us the address, a few photos or plans, and the equipment you're quoting. We return a room-by-room heating and cooling load calculation and a check of that equipment against it, for $79 a job. Use it to size right before you bid, and for the Mass Save sizing bonus or permits that accept it. Money back if a reviewer rejects it.</p>
   <a class="btn" href="#order">Send a job</a> &nbsp; <a class="btn ghost" href="#estimate">Get an instant estimate</a>
-  <div class="chips"><span class="chip">ACCA Manual J 8th Ed. + Manual S</span><span class="chip">Made in ACCA-approved software</span><span class="chip">Checked against NYS Clean Heat load calc guidance</span><span class="chip">Block or floor-by-floor</span></div>
+  <div class="chips"><span class="chip">ASHRAE residential load method</span><span class="chip">Room-by-room + equipment check</span><span class="chip">Reproduces ASHRAE's worked example within 0.2%</span><span class="chip">Our own engine, not ACCA-approved software</span></div>
 </div></div>
 
 <section id="how"><div class="wrap">
   <h2>How it works</h2>
-  <p class="sub">You stay in the field. We do the paperwork the rebate reviewer actually reads.</p>
+  <p class="sub">You stay in the field. We do the math and the paperwork.</p>
   <div class="grid3">
     <div class="card"><div class="num">1</div><h3>Send the job</h3><p>Address, conditioned square footage, photos of the outside walls and windows (or plans), and the heat pump model you're quoting. Five minutes from the truck.</p></div>
-    <div class="card"><div class="num">2</div><h3>We build the load</h3><p>Room-by-room or block load in ACCA-approved software, using the program's design temperatures and default assumptions where nothing can be inspected. A person reviews every report before it goes out.</p></div>
-    <div class="card"><div class="num">3</div><h3>You submit</h3><p>Within one business day you get the Manual J PDF, a Manual S selection from the manufacturer's extended performance data, and a one-page summary of the numbers to enter in the rebate portal.</p></div>
+    <div class="card"><div class="num">2</div><h3>We build the load</h3><p>Room-by-room loads in our own engine, built on the ASHRAE residential load method, at the design temperatures your program or town uses, with stated defaults where nothing can be inspected. A person reviews every report before it goes out.</p></div>
+    <div class="card"><div class="num">3</div><h3>You submit</h3><p>Within one business day you get the load report PDF, a check of your equipment's capacity at design conditions from the manufacturer's extended performance data, and the numbers to enter in the rebate portal.</p></div>
   </div>
 </div></section>
 
@@ -83,8 +83,8 @@
   <p class="sub">Per job, no contract, no subscription. Money back if the report isn't accepted and we can't fix it.</p>
   <div class="grid3">
     <div class="card"><h3>Instant estimate</h3><div class="price">$0</div><p class="note">A screening number for quoting, right now, on this page.</p><ul class="check"><li>Heating and cooling Btu/h</li><li>Tons and sq ft per ton</li><li>Not a rebate submission</li></ul></div>
-    <div class="card" style="border:2px solid var(--accent)"><h3>Standard job</h3><div class="price">$99 <small>/ job</small></div><p class="note">Single-family, up to 4,000 sq ft, one or two systems.</p><ul class="check"><li>Manual J (block or room-by-room)</li><li>Manual S equipment selection</li><li>Rebate portal summary sheet</li><li>Back within 1 business day</li><li>Free revisions if a reviewer asks</li></ul></div>
-    <div class="card"><h3>Larger or rush</h3><div class="price">$149 <small>/ job</small></div><p class="note">Over 4,000 sq ft, 3+ systems, floor-by-floor (Con Edison), or same-day rush.</p><ul class="check"><li>Everything in Standard</li><li>Floor-by-floor submittals</li><li>Same-day if received by 11am ET</li></ul></div>
+    <div class="card" style="border:2px solid var(--accent)"><h3>Standard job</h3><div class="price">$79 <small>/ job</small></div><p class="note">Single-family, up to 4,000 sq ft, one or two systems.</p><ul class="check"><li>Room-by-room heating and cooling loads</li><li>Equipment capacity check</li><li>Summary sheet for rebate portals</li><li>Back within 1 business day</li><li>Free revisions if a reviewer asks</li></ul></div>
+    <div class="card"><h3>Larger or rush</h3><div class="price">$129 <small>/ job</small></div><p class="note">Over 4,000 sq ft, 3+ systems, floor-by-floor, or same-day rush.</p><ul class="check"><li>Everything in Standard</li><li>Floor-by-floor submittals</li><li>Same-day if received by 11am ET</li></ul></div>
   </div>
   <p class="note" style="margin-top:18px">Doing 10+ jobs a month? Ask about a flat monthly rate.</p>
 </div></section>
@@ -130,7 +130,7 @@
     </div>
     <label>Job address (street, town, ZIP)</label><input name="address" required>
     <div class="row2">
-      <div><label>What is it for?</label><select name="program"><option>NYS Clean Heat rebate</option><option>Mass Save rebate</option><option>Building permit</option><option>Other utility / state rebate</option><option>Sizing check only</option></select></div>
+      <div><label>What is it for?</label><select name="program"><option>Sizing check before quoting</option><option>Mass Save rebate</option><option>Building permit</option><option>Other utility / state rebate</option></select></div>
       <div><label>Needed by</label><input name="due" type="date"></div>
     </div>
     <label>Equipment you're quoting (brand, model, number of systems)</label><input name="equipment" placeholder="e.g. Mitsubishi MXZ-3C30NAHZ with 3 heads">
@@ -143,11 +143,11 @@
 
 <section id="faq" class="faq"><div class="wrap">
   <h2>Questions</h2>
-  <details><summary>Who actually does the calculation?</summary><p>Each job is built in ACCA-approved Manual J software from your photos, plans and the program's default assumptions, then checked by a person against the program's load calculation guidance before it is sent. AI helps us read plans and photos fast; it does not sign anything.</p></details>
-  <details><summary>Is this accepted for NYS Clean Heat?</summary><p>The program requires an ACCA Manual J 8th Edition load calculation with equipment selected under Manual S from extended performance data, using design temperatures within 5°F of the program default. That's exactly what we deliver. Acceptance is always up to the program reviewer; if they push back, revisions are free.</p></details>
+  <details><summary>Who actually does the calculation?</summary><p>Our own calculation engine, built on the ASHRAE residential load method (ASHRAE Handbook, Fundamentals). It reproduces ASHRAE's published worked example within 0.2%. AI helps us read plans and photos fast; a person checks every report before it is sent.</p></details>
+  <details><summary>Is it a Manual J? Will my program accept it?</summary><p>No, it is not an ACCA Manual J report and our engine is not ACCA-approved software. Every report says so. Mass Save asks for a heating load calculation for its sizing bonus without naming software, and many permit offices accept any recognized method. NYS Clean Heat asks for ACCA Manual J, or another method with sign-off from your local building department, so check before using it there. If a reviewer rejects a report, you get a full refund.</p></details>
   <details><summary>Do you stamp drawings?</summary><p>No. We are not a PE firm. Most residential rebate and permit submissions don't need a stamp; if your jurisdiction does, tell us and we'll say so upfront instead of taking the job.</p></details>
   <details><summary>What if I don't have plans?</summary><p>Photos of each side of the house, a rough sketch with room sizes, and the year built are enough for most jobs. Where something can't be seen (wall insulation, for example) we use the program's default values, which is what reviewers expect.</p></details>
-  <details><summary>How do I pay?</summary><p>We send a card payment link when you send the job. If the program reviewer rejects the report and a free revision doesn't fix it, we refund you in full.</p></details>
+  <details><summary>How do I pay?</summary><p>We send a card payment link when you send the job. If a reviewer rejects the report and a free revision doesn't fix it, we refund you in full.</p></details>
 </div></section>
 
 <footer><div class="wrap">LoadDesk · Load calculations for HVAC contractors · <a href="mailto:hello@loaddesk.example">hello@loaddesk.example</a></div></footer>
@@ -179,7 +179,7 @@
           <tr><td>Air leakage</td><td>${fmt(h.infiltration)}</td></tr>
           <tr><td>Ducts</td><td>${fmt(h.ducts)}</td></tr>
         </table>
-        <p class="note">Heating components shown. ${fmt(r.sqftPerTon)} sq ft per ton of cooling. Screening estimate only, not a Manual J report. <a href="#order" style="color:#7fd1b0">Get the real report for $99.</a></p>`;
+        <p class="note">Heating components shown. ${fmt(r.sqftPerTon)} sq ft per ton of cooling. Screening estimate only, not a Manual J report. <a href="#order" style="color:#7fd1b0">Get the full room-by-room report for $79.</a></p>`;
     } catch (e) { $("result").innerHTML = '<div class="k">Enter a square footage between 300 and 15,000.</div>'; }
   }
   $("estForm").addEventListener("input", run); run();

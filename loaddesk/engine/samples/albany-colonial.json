@@ -1,0 +1,375 @@
+{
+ "job": {
+  "id": "SAMPLE-001",
+  "address": "Sample house (not a real job), Albany NY area",
+  "contractor": "Sample",
+  "preparedFor": "Demonstration only",
+  "program": "Sizing check",
+  "date": "Dec 5, 2026"
+ },
+ "design": {
+  "station": "NY - Albany"
+ },
+ "stories": 2,
+ "infiltration": {
+  "achHeat": 0.6
+ },
+ "ventilation": {
+  "cfm": 0
+ },
+ "ducts": {
+  "location": "basement",
+  "R": 0
+ },
+ "rooms": [
+  {
+   "name": "Living room",
+   "area": 300,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "s",
+     "gross": 160,
+     "R": 13
+    },
+    {
+     "id": "w",
+     "gross": 120,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "s",
+     "orientation": "S",
+     "area": 30,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "w",
+     "orientation": "W",
+     "area": 15,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "floor": {
+    "type": "overUncondBasement",
+    "area": 300,
+    "R": 0
+   }
+  },
+  {
+   "name": "Kitchen / dining",
+   "area": 330,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "n",
+     "gross": 176,
+     "R": 13
+    },
+    {
+     "id": "e",
+     "gross": 120,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "n",
+     "orientation": "N",
+     "area": 24,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "e",
+     "orientation": "E",
+     "area": 15,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "doors": [
+    {
+     "wall": "n",
+     "area": 20,
+     "U": 0.4
+    }
+   ],
+   "floor": {
+    "type": "overUncondBasement",
+    "area": 330,
+    "R": 0
+   }
+  },
+  {
+   "name": "Family room",
+   "area": 220,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "e",
+     "gross": 160,
+     "R": 13
+    },
+    {
+     "id": "s",
+     "gross": 88,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "e",
+     "orientation": "E",
+     "area": 20,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "s",
+     "orientation": "S",
+     "area": 12,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "doors": [
+    {
+     "wall": "s",
+     "area": 20,
+     "U": 0.4
+    }
+   ],
+   "floor": {
+    "type": "overUncondBasement",
+    "area": 220,
+    "R": 0
+   }
+  },
+  {
+   "name": "Hall / bath / entry (1st)",
+   "area": 100,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "w",
+     "gross": 80,
+     "R": 13
+    }
+   ],
+   "doors": [
+    {
+     "wall": "w",
+     "area": 20,
+     "U": 0.4
+    }
+   ],
+   "floor": {
+    "type": "overUncondBasement",
+    "area": 100,
+    "R": 0
+   }
+  },
+  {
+   "name": "Primary bedroom",
+   "area": 260,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "s",
+     "gross": 144,
+     "R": 13
+    },
+    {
+     "id": "w",
+     "gross": 120,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "s",
+     "orientation": "S",
+     "area": 24,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "w",
+     "orientation": "W",
+     "area": 12,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "ceiling": {
+    "type": "attic",
+    "area": 260,
+    "R": 30
+   }
+  },
+  {
+   "name": "Bedroom 2",
+   "area": 160,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "n",
+     "gross": 104,
+     "R": 13
+    },
+    {
+     "id": "e",
+     "gross": 96,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "n",
+     "orientation": "N",
+     "area": 15,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "e",
+     "orientation": "E",
+     "area": 12,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "ceiling": {
+    "type": "attic",
+    "area": 160,
+    "R": 30
+   }
+  },
+  {
+   "name": "Bedroom 3",
+   "area": 150,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "n",
+     "gross": 96,
+     "R": 13
+    },
+    {
+     "id": "w",
+     "gross": 96,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "n",
+     "orientation": "N",
+     "area": 15,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    },
+    {
+     "wall": "w",
+     "orientation": "W",
+     "area": 12,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "ceiling": {
+    "type": "attic",
+    "area": 150,
+    "R": 30
+   }
+  },
+  {
+   "name": "Bedroom 4 / office",
+   "area": 140,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "e",
+     "gross": 96,
+     "R": 13
+    },
+    {
+     "id": "s",
+     "gross": 64,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "e",
+     "orientation": "E",
+     "area": 12,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "ceiling": {
+    "type": "attic",
+    "area": 140,
+    "R": 30
+   }
+  },
+  {
+   "name": "Hall / baths (2nd)",
+   "area": 210,
+   "ceilingHeight": 8,
+   "walls": [
+    {
+     "id": "n",
+     "gross": 80,
+     "R": 13
+    }
+   ],
+   "windows": [
+    {
+     "wall": "n",
+     "orientation": "N",
+     "area": 6,
+     "U": 0.32,
+     "SHGC": 0.3,
+     "IAC": 0.84
+    }
+   ],
+   "ceiling": {
+    "type": "attic",
+    "area": 210,
+    "R": 30
+   }
+  }
+ ],
+ "equipment": {
+  "description": "Example only: ducted cold-climate heat pump, capacities as if read from extended performance data",
+  "coolTotalAtDesign": 24000,
+  "coolSensAtDesign": 18000,
+  "heatAtDesign": 42000
+ },
+ "bedrooms": 4,
+ "notes": [
+  "SAMPLE: an illustrative house, not a real job.",
+  "Wall insulation assumed R-13 (not inspected).",
+  "No blower door test; infiltration estimated at 0.6 ACH winter."
+ ]
+}
