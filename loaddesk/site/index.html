@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LoadDesk · Manual J & S for heat pump rebates, back in 24 hours</title>
-<meta name="description" content="Rebate-ready ACCA Manual J load calculations and Manual S equipment selection for HVAC contractors. NYS Clean Heat, Mass Save and permits. $99 per job, back within one business day. First job free.">
+<meta name="description" content="Rebate-ready ACCA Manual J load calculations and Manual S equipment selection for HVAC contractors. NYS Clean Heat, Mass Save and permits. $99 per job, back within one business day.">
 <style>
   :root { --ink:#14212b; --muted:#5b6b78; --line:#e3e8ec; --bg:#f7f9fa; --accent:#0b6e4f; --accent2:#e8f4ef; --warn:#8a5a00; }
   * { box-sizing:border-box; }
@@ -63,8 +63,8 @@
 
 <div class="hero"><div class="wrap">
   <h1>Your Manual J and Manual S, rebate-ready, back in one business day.</h1>
-  <p class="lead">Send us the address, a few photos or plans, and the equipment you're quoting. We return the load calculation and equipment selection your NYS Clean Heat, Mass Save or permit submission needs, for $99 a job. Your first job is free.</p>
-  <a class="btn" href="#order">Send your first job free</a> &nbsp; <a class="btn ghost" href="#estimate">Get an instant estimate</a>
+  <p class="lead">Send us the address, a few photos or plans, and the equipment you're quoting. We return the load calculation and equipment selection your NYS Clean Heat, Mass Save or permit submission needs, for $99 a job. If the program reviewer rejects it and we can't fix it, you get your money back.</p>
+  <a class="btn" href="#order">Send a job</a> &nbsp; <a class="btn ghost" href="#estimate">Get an instant estimate</a>
   <div class="chips"><span class="chip">ACCA Manual J 8th Ed. + Manual S</span><span class="chip">Made in ACCA-approved software</span><span class="chip">Checked against NYS Clean Heat load calc guidance</span><span class="chip">Block or floor-by-floor</span></div>
 </div></div>
 
@@ -80,9 +80,9 @@
 
 <section id="pricing" class="alt"><div class="wrap">
   <h2>Pricing</h2>
-  <p class="sub">Per job, no contract. You pay after you have the report.</p>
+  <p class="sub">Per job, no contract, no subscription. Money back if the report isn't accepted and we can't fix it.</p>
   <div class="grid3">
-    <div class="card"><h3>First job</h3><div class="price">$0</div><p class="note">See the quality before you spend anything.</p><ul class="check"><li>Full Manual J + Manual S</li><li>Same deliverable as a paid job</li></ul></div>
+    <div class="card"><h3>Instant estimate</h3><div class="price">$0</div><p class="note">A screening number for quoting, right now, on this page.</p><ul class="check"><li>Heating and cooling Btu/h</li><li>Tons and sq ft per ton</li><li>Not a rebate submission</li></ul></div>
     <div class="card" style="border:2px solid var(--accent)"><h3>Standard job</h3><div class="price">$99 <small>/ job</small></div><p class="note">Single-family, up to 4,000 sq ft, one or two systems.</p><ul class="check"><li>Manual J (block or room-by-room)</li><li>Manual S equipment selection</li><li>Rebate portal summary sheet</li><li>Back within 1 business day</li><li>Free revisions if a reviewer asks</li></ul></div>
     <div class="card"><h3>Larger or rush</h3><div class="price">$149 <small>/ job</small></div><p class="note">Over 4,000 sq ft, 3+ systems, floor-by-floor (Con Edison), or same-day rush.</p><ul class="check"><li>Everything in Standard</li><li>Floor-by-floor submittals</li><li>Same-day if received by 11am ET</li></ul></div>
   </div>
@@ -118,7 +118,7 @@
 
 <section id="order" class="alt"><div class="wrap">
   <h2>Send a job</h2>
-  <p class="sub">Fill this in and we'll reply with where to send photos or plans. First job is free.</p>
+  <p class="sub">Fill this in and we'll reply with a payment link and where to send photos or plans. The clock starts when we have both.</p>
   <form id="orderForm" class="card" style="max-width:720px">
     <div class="row2">
       <div><label>Your name</label><input name="name" required></div>
@@ -147,7 +147,7 @@
   <details><summary>Is this accepted for NYS Clean Heat?</summary><p>The program requires an ACCA Manual J 8th Edition load calculation with equipment selected under Manual S from extended performance data, using design temperatures within 5°F of the program default. That's exactly what we deliver. Acceptance is always up to the program reviewer; if they push back, revisions are free.</p></details>
   <details><summary>Do you stamp drawings?</summary><p>No. We are not a PE firm. Most residential rebate and permit submissions don't need a stamp; if your jurisdiction does, tell us and we'll say so upfront instead of taking the job.</p></details>
   <details><summary>What if I don't have plans?</summary><p>Photos of each side of the house, a rough sketch with room sizes, and the year built are enough for most jobs. Where something can't be seen (wall insulation, for example) we use the program's default values, which is what reviewers expect.</p></details>
-  <details><summary>How do I pay?</summary><p>After you receive the report, we send a payment link. Card or ACH. The first job is free.</p></details>
+  <details><summary>How do I pay?</summary><p>We send a card payment link when you send the job. If the program reviewer rejects the report and a free revision doesn't fix it, we refund you in full.</p></details>
 </div></section>
 
 <footer><div class="wrap">LoadDesk · Load calculations for HVAC contractors · <a href="mailto:hello@loaddesk.example">hello@loaddesk.example</a></div></footer>
@@ -179,7 +179,7 @@
           <tr><td>Air leakage</td><td>${fmt(h.infiltration)}</td></tr>
           <tr><td>Ducts</td><td>${fmt(h.ducts)}</td></tr>
         </table>
-        <p class="note">Heating components shown. ${fmt(r.sqftPerTon)} sq ft per ton of cooling. Screening estimate only, not a Manual J report. <a href="#order" style="color:#7fd1b0">Get the real report, first one free.</a></p>`;
+        <p class="note">Heating components shown. ${fmt(r.sqftPerTon)} sq ft per ton of cooling. Screening estimate only, not a Manual J report. <a href="#order" style="color:#7fd1b0">Get the real report for $99.</a></p>`;
     } catch (e) { $("result").innerHTML = '<div class="k">Enter a square footage between 300 and 15,000.</div>'; }
   }
   $("estForm").addEventListener("input", run); run();

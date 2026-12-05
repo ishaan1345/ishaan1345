@@ -9,7 +9,7 @@ Same-day, rebate-ready ACCA Manual J / Manual S for residential HVAC contractors
 - The work is ideal for AI plus a human check: read plans and photos, fill the ACCA-approved tool (CoolCalc Pro, $50/month unlimited), QA against the program's rules. Cost per job is minutes of review; price is $99.
 
 ## Path to $1M a year
-- Stage 1 (now): per-job, $99 / $149, first job free. Goal: 10 paying contractors.
+- Stage 1 (now): per-job, $99 / $149, paid on order, money back if rejected. Goal: 10 paying contractors.
 - Stage 2: a contractor doing 8 heat pump jobs a month = ~$800/month. 100 contractors like that is ~$1M a year. NY alone has 533 participating residential contractors; add Mass Save, CT, NJ, the HEAR-rebate states.
 - Stage 3: become the paperwork desk for HVAC contractors: rebate application filing (contractor gets paid faster), AHRI matchups, permit packages, warranty registration and claims (the earlier "Owed" idea). Same buyer, more jobs per month.
 
