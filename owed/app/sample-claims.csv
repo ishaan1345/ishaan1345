@@ -1,0 +1,13 @@
+claim_id,payer,customer,auth,completed_date,submitted_date,status,billed,paid,reject_code,reject_reason,model,serial,labor_billed,labor_paid,parts_billed,parts_paid,trip_billed,trip_paid,owed_status,recovered_amount,notes
+W-10231,Whirlpool,Sample customer A,WP88213,2026-11-10,2026-11-12,denied,312.40,0,4,,WRF555SDFZ,,165.00,0,147.40,0,,,,,SAMPLE DATA
+W-10244,Whirlpool,Sample customer B,,2026-11-03,2026-11-05,denied,268.00,0,57,,WTW5000DW,C91234567,140.00,0,128.00,0,,,,,SAMPLE DATA
+G-55102,GE Appliances,Sample customer C,GE7781,2026-09-18,2026-10-29,denied,410.75,0,81,,GTS18GTHWW,ZD123456,185.00,0,225.75,0,,,,,SAMPLE DATA
+G-55117,GE Appliances,Sample customer D,GE7790,2026-11-20,2026-11-21,denied,199.00,0,93,,GDT665SSNSS,FL998877,125.00,0,74.00,0,,,,,SAMPLE DATA
+L-3391,LG,Sample customer E,,2026-11-06,2026-11-08,hold,355.00,0,,Awaiting photos,LRMVS3006S,,,,,,,,,,SAMPLE DATA
+AHS-88120,American Home Shield,Sample customer F,D-4471,2026-10-02,2026-10-03,short paid,640.00,320.00,,,,,240.00,120.00,310.00,110.00,90.00,90.00,,,SAMPLE DATA
+AHS-88177,American Home Shield,Sample customer G,D-4502,2026-10-15,2026-10-15,approved,485.00,0,,,,,,,,,,,,,SAMPLE DATA
+CH-2210,Choice Home Warranty,Sample customer H,CH-77,2026-08-22,2026-08-23,approved,725.00,0,,,,,,,,,,,,,SAMPLE DATA
+HS-4410,HomeServe,Sample customer I,HS-31,2026-11-25,,not submitted,289.00,0,,,,,,,,,,,,,SAMPLE DATA
+W-10198,Whirlpool,Sample customer J,WP88001,2026-10-01,2026-10-02,denied,355.00,0,76,,WDT730PAHZ,F12345678,,,,,,,,,SAMPLE DATA
+FA-6602,First American,Sample customer K,FA-120,2026-10-28,2026-10-29,denied,520.00,0,,Not covered - pre-existing condition,,,,,,,,,,,SAMPLE DATA
+S-9001,Samsung,Sample customer L,,2026-11-12,2026-11-13,paid,240.00,240.00,,,RF28R7351SG,,,,,,,,recovered,0,SAMPLE DATA

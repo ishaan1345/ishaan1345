@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Owed · claim board</title>
+<style>
+/* VOICE: a shop owner's back office, blunt and plain
+   IDEA: the clipboard of unpaid claims on the office wall, turned into a board
+   PICTURE: the big "owed to you" number and the do-this-first list
+   COLOUR and TYPE: ink on white, one money green, one warning red; Inter
+   LAYOUT: numbers band on top, worklist, then the full table */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1418);--ink:light-dark(#121a20,#e8eef2);--muted:light-dark(#5d6b75,#93a3ad);--line:light-dark(#e2e8ec,#26313a);--panel:light-dark(#f5f7f8,#161d23);--green:light-dark(#0a7a4f,#3ccf8e);--red:light-dark(#b3261e,#ff7b72);--amber:light-dark(#8a5a00,#f0b44c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em}.logo b{color:var(--green)}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.primary{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:14px}
+.kpi{background:var(--panel);border-radius:12px;padding:18px}
+.kpi span{color:var(--muted);font-size:14px}.kpi b{display:block;font-size:clamp(26px,3.4vw,44px);letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.kpi.main b{color:var(--green);font-size:clamp(34px,5vw,60px)}
+h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}.sub{color:var(--muted);margin:0 0 14px}
+.work{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:var(--bg)}
+.item:hover{border-color:var(--green)}
+.tag{font-size:13px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;background:var(--panel)}
+.tag.urgent{background:var(--red);color:#fff}.tag.soon{color:var(--amber)}
+.amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.muted{color:var(--muted)}.small{font-size:13px}
+.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--green)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--panel)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center}
+.drop.over{border-color:var(--green)}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+dialog{border:0;border-radius:14px;padding:0;max-width:760px;width:calc(100% - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:22px}
+pre{white-space:pre-wrap;background:var(--panel);padding:14px;border-radius:8px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-x:auto}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.notice{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+@media(max-width:820px){.kpis{grid-template-columns:1fr 1fr}.kpi.main{grid-column:1/-1}.two,.grid3{grid-template-columns:1fr}.bar{grid-template-columns:110px 1fr 80px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}.item{grid-template-columns:1fr auto}.item .tag{grid-column:1/-1;justify-self:start}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-block:14px">
+  <div class="logo">Ow<b>ed</b></div>
+  <div class="actions">
+    <button id="bShop">Shop details</button>
+    <button id="bTerms">Payer terms</button>
+    <button id="bAdd">Add a claim</button>
+    <button class="primary" id="bImport">Import claims</button>
+  </div>
+</header>
+
+<section class="band" id="top">
+  <div class="kpis">
+    <div class="kpi main"><span>Owed to you right now</span><b id="kOwed">$0.00</b><span id="kOwedN"></span></div>
+    <div class="kpi"><span>Deadline this week</span><b id="kWeek">0</b><span>claims</span></div>
+    <div class="kpi"><span>Recovered so far</span><b id="kRec">$0.00</b><span id="kKeep"></span></div>
+    <div class="kpi"><span>Owed's 25% share</span><b id="kFee">$0.00</b><span>only from money that came back</span></div>
+  </div>
+  <p class="small muted" id="sampleNote" hidden style="margin-top:10px">Showing made-up sample claims. Import your own to replace them.</p>
+</section>
+
+<section class="band" style="padding-top:0">
+  <h2>Do these first</h2>
+  <p class="sub">Sorted by what you lose soonest. Tap one to see what happened, what to send, and the letter.</p>
+  <div class="work" id="work"></div>
+</section>
+
+<section class="band two" style="padding-top:0">
+  <div><h2>Who owes you</h2><div class="bars" id="byPayer"></div></div>
+  <div><h2>How old it is</h2><div class="bars" id="byAge"></div></div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:end">
+    <div><h2>Every claim</h2><p class="sub" style="margin:0">Paid-in-full and written-off claims stay here for the record.</p></div>
+    <div class="actions"><select id="fType" aria-label="Filter"><option value="">All claims</option><option value="open">Money still owed</option><option value="done">Recovered or closed</option></select><button id="bExport">Copy as CSV</button></div>
+  </div>
+  <div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Claim</th><th>Payer</th><th>What happened</th><th>Next step</th><th class="n">Owed</th><th class="n">Deadline</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+
+<dialog id="dClaim"><div class="dlg" id="claimBody"></div></dialog>
+
+<dialog id="dImport"><div class="dlg">
+  <h2>Import claims</h2>
+  <p class="sub">Export your claims from ServiceBench, ServicePower, GSPN, the warranty company portals or your dispatch software, and drop the CSV here. Column names don't need to match exactly.</p>
+  <div class="drop" id="drop"><p><b>Drop a CSV file here</b></p><input type="file" id="file" accept=".csv,text/csv" aria-label="Choose CSV file"></div>
+  <label for="paste">Or paste CSV text</label><textarea id="paste" rows="5"></textarea>
+  <p class="small muted">Columns we read: <span id="cols"></span></p>
+  <div class="actions" style="margin-top:12px"><button class="primary" id="doImport">Import</button><button id="copyTemplate">Copy blank template</button><button id="loadSample">Load sample claims</button><button id="clearAll">Clear all claims</button><button id="closeImport">Close</button></div>
+  <p class="small" id="importMsg"></p>
+</div></dialog>
+
+<dialog id="dAdd"><div class="dlg">
+  <h2>Add a claim</h2>
+  <form id="addForm">
+    <div class="grid3">
+      <div><label>Claim number</label><input name="claim_id" required></div>
+      <div><label>Payer</label><input name="payer" list="payers" required></div>
+      <div><label>Status</label><select name="status"><option>denied</option><option>short paid</option><option>hold</option><option>approved</option><option>submitted</option><option>not submitted</option><option>paid</option></select></div>
+      <div><label>Completed</label><input name="completed_date" type="date"></div>
+      <div><label>Submitted</label><input name="submitted_date" type="date"></div>
+      <div><label>Authorization #</label><input name="auth"></div>
+      <div><label>Billed $</label><input name="billed" inputmode="decimal" required></div>
+      <div><label>Paid $</label><input name="paid" inputmode="decimal" value="0"></div>
+      <div><label>Reject code</label><input name="reject_code" inputmode="numeric"></div>
+    </div>
+    <label>Denial reason (as written)</label><input name="reject_reason">
+    <div class="grid3"><div><label>Model</label><input name="model"></div><div><label>Serial</label><input name="serial"></div><div><label>Customer</label><input name="customer"></div></div>
+    <div class="actions" style="margin-top:14px"><button class="primary" type="submit">Save claim</button><button type="button" id="closeAdd">Cancel</button></div>
+  </form>
+  <datalist id="payers"></datalist>
+</div></dialog>
+
+<dialog id="dShop"><div class="dlg">
+  <h2>Shop details</h2><p class="sub">These go at the bottom of every letter.</p>
+  <form id="shopForm"><div class="grid3">
+    <div><label>Shop name</label><input name="name"></div><div><label>Owner</label><input name="owner"></div><div><label>Phone</label><input name="phone"></div>
+  </div><label>Servicer number(s)</label><input name="servicerId">
+  <div class="actions" style="margin-top:14px"><button class="primary" type="submit">Save</button><button type="button" id="closeShop">Close</button></div></form>
+</div></dialog>
+
+<dialog id="dTerms"><div class="dlg">
+  <h2>Payer terms</h2>
+  <p class="sub">Windows and payment terms from your own agreements. Where you leave a window blank we assume 30 days, to be safe.</p>
+  <div class="scroll"><table><thead><tr><th>Payer</th><th>Submit within (days)</th><th>Pays within (days)</th><th>Hold limit (days)</th><th>Where the rule comes from</th></tr></thead><tbody id="termRows"></tbody></table></div>
+  <div class="actions" style="margin-top:14px"><button class="primary" id="saveTerms">Save terms</button><button id="closeTerms">Close</button></div>
+</div></dialog>
+
+<script src="engine.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M = Owed.money;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("owed." + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("owed." + k, JSON.stringify(v)); } catch (e) {} },
+};
+let claims = store.get("claims", null), shop = store.get("shop", {}), terms = store.get("terms", {}), isSample = store.get("isSample", false);
+const SAMPLE = `claim_id,payer,customer,auth,completed_date,submitted_date,status,billed,paid,reject_code,reject_reason,model,serial,labor_billed,labor_paid,parts_billed,parts_paid,trip_billed,trip_paid,owed_status,recovered_amount,notes
+W-10231,Whirlpool,Sample customer A,WP88213,2026-11-10,2026-11-12,denied,312.40,0,4,,WRF555SDFZ,,165.00,0,147.40,0,,,,,SAMPLE DATA
+W-10244,Whirlpool,Sample customer B,,2026-11-03,2026-11-05,denied,268.00,0,57,,WTW5000DW,C91234567,140.00,0,128.00,0,,,,,SAMPLE DATA
+G-55102,GE Appliances,Sample customer C,GE7781,2026-09-18,2026-10-29,denied,410.75,0,81,,GTS18GTHWW,ZD123456,185.00,0,225.75,0,,,,,SAMPLE DATA
+G-55117,GE Appliances,Sample customer D,GE7790,2026-11-20,2026-11-21,denied,199.00,0,93,,GDT665SSNSS,FL998877,125.00,0,74.00,0,,,,,SAMPLE DATA
+L-3391,LG,Sample customer E,,2026-11-06,2026-11-08,hold,355.00,0,,Awaiting photos,LRMVS3006S,,,,,,,,,,SAMPLE DATA
+AHS-88120,American Home Shield,Sample customer F,D-4471,2026-10-02,2026-10-03,short paid,640.00,320.00,,,,,240.00,120.00,310.00,110.00,90.00,90.00,,,SAMPLE DATA
+AHS-88177,American Home Shield,Sample customer G,D-4502,2026-10-15,2026-10-15,approved,485.00,0,,,,,,,,,,,,,SAMPLE DATA
+CH-2210,Choice Home Warranty,Sample customer H,CH-77,2026-08-22,2026-08-23,approved,725.00,0,,,,,,,,,,,,,SAMPLE DATA
+HS-4410,HomeServe,Sample customer I,HS-31,2026-11-25,,not submitted,289.00,0,,,,,,,,,,,,,SAMPLE DATA
+W-10198,Whirlpool,Sample customer J,WP88001,2026-10-01,2026-10-02,denied,355.00,0,76,,WDT730PAHZ,F12345678,,,,,,,,,SAMPLE DATA
+FA-6602,First American,Sample customer K,FA-120,2026-10-28,2026-10-29,denied,520.00,0,,Not covered - pre-existing condition,,,,,,,,,,,SAMPLE DATA
+S-9001,Samsung,Sample customer L,,2026-11-12,2026-11-13,paid,240.00,240.00,,,RF28R7351SG,,,,,,,,recovered,0,SAMPLE DATA`;
+if (!claims) { claims = Owed.parseCSV(SAMPLE); isSample = true; }
+const save = () => { store.set("claims", claims); store.set("isSample", isSample); };
+const today = new Date(); const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+const SAMPLE_TODAY = "2026-12-05";
+const opts = () => ({ shop, terms, today: isSample ? SAMPLE_TODAY : todayStr });
+const TYPE = { fix: "Paperwork error", auth: "Missing authorization", late: "Rejected as late", proof: "Needs proof of purchase", wait: "Under review", redirect: "Wrong payer", dead: "Not recoverable", review: "Denied: appeal", short: "Short paid", stalled: "Stuck / on hold", "late-pay": "Approved, not paid", unbilled: "Never submitted", ok: "Paid in full" };
+const dl = (r) => r.daysLeft == null ? "" : r.daysLeft < 0 ? `${-r.daysLeft} days ago` : r.daysLeft === 0 ? "today" : `${r.daysLeft} days`;
+const fmtDate = (d) => d ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+
+function render() {
+  const s = Owed.summarize(claims, opts());
+  $("kOwed").textContent = M(s.owedOpen);
+  $("kOwedN").textContent = `across ${s.countOpen} claim${s.countOpen === 1 ? "" : "s"}`;
+  $("kWeek").textContent = s.dueThisWeek;
+  $("kRec").textContent = M(s.recovered);
+  $("kKeep").textContent = `you keep ${M(s.shopKeeps)}`;
+  $("kFee").textContent = M(s.fee);
+  $("sampleNote").hidden = !isSample;
+  const open = s.results.filter((x) => x.r.owed > 0 && !["recovered", "lost"].includes(x.claim.owed_status))
+    .sort((a, b) => a.r.priority - b.r.priority || (a.r.daysLeft ?? 999) - (b.r.daysLeft ?? 999) || b.r.owed - a.r.owed);
+  $("work").innerHTML = open.length ? open.slice(0, 8).map((x) => {
+    const r = x.r, urgent = r.daysLeft != null && r.daysLeft >= 0 && r.daysLeft <= 7;
+    return `<div class="item" data-id="${esc(r.id)}" tabindex="0" role="button"><span class="tag ${urgent ? "urgent" : ""}">${urgent ? (r.daysLeft === 0 ? "Due today" : "Due in " + dl(r)) : esc(TYPE[r.type])}</span><div><b>${esc(r.action)}</b> · ${esc(r.payer)} · claim ${esc(r.id)}<div class="small muted">${esc(r.why)}</div></div><span class="amt">${M(r.owed)}</span></div>`;
+  }).join("") : `<div class="empty">Nothing owed. Import claims to find money.</div>`;
+  const maxP = Math.max(1, ...Object.values(s.byPayer));
+  $("byPayer").innerHTML = Object.entries(s.byPayer).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="bar"><span>${esc(k)}</span><span><i style="width:${(v / maxP * 100).toFixed(1)}%"></i></span><span class="amt">${M(v)}</span></div>`).join("") || `<p class="muted">Nothing owed.</p>`;
+  const maxA = Math.max(1, ...Object.values(s.buckets));
+  $("byAge").innerHTML = Object.entries(s.buckets).map(([k, v]) => `<div class="bar"><span>${k} days</span><span><i style="width:${(v / maxA * 100).toFixed(1)}%;${k === "90+" ? "background:var(--red)" : ""}"></i></span><span class="amt">${M(v)}</span></div>`).join("");
+  const f = $("fType").value;
+  const list = s.results.filter((x) => !f || (f === "open" ? x.r.owed > 0 && !["recovered","lost"].includes(x.claim.owed_status) : (x.r.owed === 0 || ["recovered","lost"].includes(x.claim.owed_status))));
+  $("rows").innerHTML = list.map((x) => { const r = x.r; return `<tr class="row" data-id="${esc(r.id)}"><td data-l="Claim">${esc(r.id)}</td><td data-l="Payer">${esc(r.payer)}</td><td data-l="What happened">${esc(TYPE[r.type] || r.type)}</td><td data-l="Next step">${esc(r.action)}</td><td class="n" data-l="Owed">${M(r.owed)}</td><td class="n" data-l="Deadline">${r.owed > 0 ? esc(dl(r)) : ""}</td><td data-l="Status">${esc(x.claim.owed_status || (r.owed > 0 ? "found" : ""))}</td></tr>`; }).join("");
+}
+
+function openClaim(id) {
+  const c = claims.find((x) => x.claim_id === id); if (!c) return;
+  const r = Owed.analyze(c, opts());
+  $("claimBody").innerHTML = `
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:start"><div><h2 style="margin:0">${esc(r.payer)} · claim ${esc(r.id)}</h2><div class="muted">${esc(TYPE[r.type] || "")}${c.customer ? " · " + esc(c.customer) : ""}${c.completed_date ? " · completed " + esc(c.completed_date) : ""}</div></div><div class="amt" style="font-size:26px">${M(r.owed)}</div></div>
+    <p><b>What happened.</b> ${esc(r.why)}</p>
+    ${r.deadline && r.owed > 0 ? `<p><b>Deadline.</b> ${fmtDate(r.deadline)} (${esc(dl(r))}).${r.rules.confirm ? " This window is an assumption until you confirm it in your agreement." : ""}</p>` : ""}
+    ${r.steps.length ? `<p><b>What to do.</b></p><ol>${r.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+    ${r.evidence.length ? `<p><b>Attach.</b> ${r.evidence.map(esc).join(" · ")}</p>` : ""}
+    ${r.letter ? `<div style="display:flex;justify-content:space-between;align-items:center"><b>Send this</b><button id="copyLetter">Copy letter</button></div><pre id="letter">${esc(r.letter)}</pre>` : ""}
+    <p class="small muted">Payer rule: ${esc(r.rules.source)}</p>
+    <div class="actions" style="margin-top:10px">
+      <button data-st="filed">Mark filed</button>
+      <label style="margin:0;display:flex;gap:6px;align-items:center;font-weight:400"><span class="small">Paid $</span><input id="recAmt" inputmode="decimal" style="width:110px" value="${esc(c.recovered_amount || (r.owed ? r.owed.toFixed(2) : ""))}"></label>
+      <button class="primary" data-st="recovered">Mark recovered</button>
+      <button data-st="lost">Mark lost</button>
+      <button data-st="delete">Delete claim</button>
+      <button id="closeClaim">Close</button>
+    </div><p class="small" id="claimMsg" aria-live="polite"></p>`;
+  $("dClaim").showModal();
+  const cl = $("copyLetter"); if (cl) cl.onclick = async () => { try { await navigator.clipboard.writeText(r.letter); $("claimMsg").textContent = "Letter copied."; } catch (e) { $("claimMsg").textContent = "Copy didn't work here. Select the letter text and copy it."; } };
+  $("closeClaim").onclick = () => $("dClaim").close();
+  $("claimBody").querySelectorAll("[data-st]").forEach((b) => b.onclick = () => {
+    const st = b.dataset.st;
+    if (st === "delete") { claims = claims.filter((x) => x !== c); }
+    else { c.owed_status = st; if (st === "recovered") { c.recovered_amount = String(parseFloat($("recAmt").value.replace(/[$,]/g, "")) || 0); } }
+    save(); render(); $("dClaim").close();
+  });
+}
+
+$("work").addEventListener("click", (e) => { const it = e.target.closest(".item"); if (it) openClaim(it.dataset.id); });
+$("work").addEventListener("keydown", (e) => { if (e.key === "Enter") { const it = e.target.closest(".item"); if (it) openClaim(it.dataset.id); } });
+$("rows").addEventListener("click", (e) => { const tr = e.target.closest("tr.row"); if (tr) openClaim(tr.dataset.id); });
+$("fType").onchange = render;
+$("bExport").onclick = async () => { try { await navigator.clipboard.writeText(Owed.toCSV(claims)); $("bExport").textContent = "Copied"; } catch (e) { $("bExport").textContent = "Copy blocked"; } setTimeout(() => $("bExport").textContent = "Copy as CSV", 1800); };
+
+// import
+$("cols").textContent = Owed.COLUMNS.join(", ");
+$("bImport").onclick = () => { $("importMsg").textContent = ""; $("dImport").showModal(); };
+$("closeImport").onclick = () => $("dImport").close();
+function importText(t) {
+  const rows = Owed.parseCSV(t).filter((r) => r.claim_id);
+  if (!rows.length) { $("importMsg").textContent = "No claims found. The file needs a header row with a claim number column."; return; }
+  if (isSample) { claims = []; isSample = false; }
+  const ids = new Set(claims.map((c) => c.claim_id));
+  let added = 0, updated = 0;
+  for (const r of rows) { if (ids.has(r.claim_id)) { Object.assign(claims.find((c) => c.claim_id === r.claim_id), r); updated++; } else { claims.push(r); added++; } }
+  save(); render(); $("importMsg").textContent = `Imported ${added} new and updated ${updated} claims.`;
+}
+$("doImport").onclick = () => importText($("paste").value);
+$("file").onchange = (e) => { const f = e.target.files[0]; if (f) f.text().then(importText); };
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => { e.preventDefault(); drop.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) f.text().then(importText); });
+$("copyTemplate").onclick = async () => { try { await navigator.clipboard.writeText(Owed.COLUMNS.join(",")); $("importMsg").textContent = "Template header copied."; } catch (e) { $("importMsg").textContent = "Copy blocked. Header: " + Owed.COLUMNS.join(","); } };
+$("loadSample").onclick = () => { claims = Owed.parseCSV(SAMPLE); isSample = true; save(); render(); $("importMsg").textContent = "Sample claims loaded."; };
+$("clearAll").onclick = () => { claims = []; isSample = false; save(); render(); $("importMsg").textContent = "All claims cleared."; };
+
+// add
+$("payers").innerHTML = Object.keys(Owed.PAYERS).map((p) => `<option value="${esc(p)}">`).join("");
+$("bAdd").onclick = () => $("dAdd").showModal();
+$("closeAdd").onclick = () => $("dAdd").close();
+$("addForm").onsubmit = (e) => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target).entries()); if (isSample) { claims = []; isSample = false; } claims = claims.filter((c) => c.claim_id !== d.claim_id).concat([d]); save(); render(); e.target.reset(); $("dAdd").close(); };
+
+// shop
+$("bShop").onclick = () => { const f = $("shopForm"); for (const k of ["name","owner","phone","servicerId"]) f.elements[k].value = shop[k] || ""; $("dShop").showModal(); };
+$("closeShop").onclick = () => $("dShop").close();
+$("shopForm").onsubmit = (e) => { e.preventDefault(); shop = Object.fromEntries(new FormData(e.target).entries()); store.set("shop", shop); $("dShop").close(); };
+
+// terms
+$("bTerms").onclick = () => {
+  const names = [...new Set([...Object.keys(Owed.PAYERS), ...claims.map((c) => c.payer).filter(Boolean)])];
+  $("termRows").innerHTML = names.map((n) => { const p = Owed.PAYERS[n] || {}, t = terms[n] || {}; const v = (k) => t[k] ?? p[k] ?? "";
+    return `<tr data-p="${esc(n)}"><td>${esc(n)}</td><td><input data-k="submitDays" inputmode="numeric" value="${esc(v("submitDays"))}" aria-label="Submit window"></td><td><input data-k="payTermsDays" inputmode="numeric" value="${esc(v("payTermsDays"))}" aria-label="Pay terms"></td><td><input data-k="holdDays" inputmode="numeric" value="${esc(v("holdDays"))}" aria-label="Hold limit"></td><td class="small muted">${esc(t.submitDays != null ? "Your agreement" : p.source || "Add from your agreement")}</td></tr>`; }).join("");
+  $("dTerms").showModal();
+};
+$("closeTerms").onclick = () => $("dTerms").close();
+$("saveTerms").onclick = () => {
+  for (const tr of $("termRows").querySelectorAll("tr")) {
+    const n = tr.dataset.p, p = Owed.PAYERS[n] || {}, t = {};
+    for (const inp of tr.querySelectorAll("input")) { const k = inp.dataset.k, x = inp.value.trim(); if (x !== "" && Number(x) !== p[k]) t[k] = Number(x); }
+    if (Object.keys(t).length) terms[n] = t; else delete terms[n];
+  }
+  store.set("terms", terms); render(); $("dTerms").close();
+};
+
+render();
+}
+</script>
+</body>
+</html>
