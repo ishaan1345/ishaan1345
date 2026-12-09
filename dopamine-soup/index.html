@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid var(--rush);outline-offset:3px}
 .who{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
 .stage-name{font:400 25px/1 var(--display);color:var(--you);text-shadow:var(--ol);letter-spacing:.01em}
 .right{display:flex;align-items:center;gap:10px}
-.hearts{display:flex;gap:3px}
+.hearts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;max-width:105px}
 .hearts svg{width:24px;height:24px;display:block}
 .hearts .on{fill:#ff5a7a}
 .hearts .off{fill:rgba(21,16,43,.55)}
@@ -288,9 +288,9 @@ const FORMS=[
 const LAST=10,BUG=11;
 const PREY_F=[[0],[0,0,1],[0,1],[1,2],[2,3],[BUG,2],[BUG,2],[BUG,4],[BUG,6],[6,3,BUG],[6,3,BUG]];
 const PRED_F=[[1],[1,2],[2,3],[3],[3,5],[5],[5],[5,6],[6,5],[6,5],[6,5]];
-const PRED_N=[1,1,2,2,3,3,4,4,5,5,6];
-const NEED=[70,140,230,340,470,600,740,880,1040,1200];
-const needFor=g=>g<NEED.length?NEED[g]:Math.round(NEED[NEED.length-1]*Math.pow(1.25,g-NEED.length+1)/50)*50;
+const PRED_N=[0,1,1,1,2,2,2,3,3,3,4];
+const NEED=[40,70,110,160,220,290,370,460,560,670];
+const needFor=g=>g<NEED.length?NEED[g]:Math.round(NEED[NEED.length-1]*Math.pow(1.15,g-NEED.length+1)/10)*10;
 const MILES={10:'TASTY',25:'JUICY',50:'FEEDING FRENZY',80:'APEX',120:'UNSTOPPABLE',170:'NATURAL SELECTION',230:'PEAK DOPAMINE',300:'TRANSCENDENT'};
 
 const svg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -379,7 +379,7 @@ const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p);}catch(e){}};
 let W=0,H=0,DPR=1,baseZoom=1,vign=null,demoY=0;
 const S={};
 const lv=id=>S.muts[id]||0;
-const chainWin=()=>1.9+.5*lv('memory');
+const chainWin=()=>2.4+.5*lv('memory');
 const chainMult=()=>1+Math.min(S.chain,100)*.02;
 const viewR=()=>hyp(W,H)/2/S.cam.zoom;
 const targetZoom=()=>baseZoom*Math.pow(20/S.p.r,.88)*S.zoomMul;
@@ -391,7 +391,7 @@ function reset(mode){
     muts:{},motes:[],crit:[],parts:[],floats:[],rings:[],buds:[],trail:[],
     shake:0,hitstop:0,flash:0,flashCol:'#fff',evoT:0,deadT:0,spT:0,tongueT:1.5,pulseT:3,regenT:0,heartT:0,trailT:0,demoT:0,
     zoomMul:mode==='title'?1.45:1,camOffY:0,moved:false,ringId:0,
-    p:{x:0,y:0,vx:0,vy:0,r:20,ang:-Math.PI/2,hp:3,maxHp:3,inv:0,squash:0,chomp:0,pop:0,blinkT:2,blink:0},
+    p:{x:0,y:0,vx:0,vy:0,r:20,ang:-Math.PI/2,hp:5,maxHp:5,inv:0,squash:0,chomp:0,pop:0,blinkT:2,blink:0},
     cam:{x:0,y:0,zoom:1},
     bgA:rgb(FORMS[0].bg),bgB:rgb(FORMS[0].bg2)
   });
@@ -427,7 +427,7 @@ function spawnPrey(near){
 function spawnPred(){
   const p=S.p,U=p.r,vr=viewR(),a=spawnAng(),d=vr*rnd(1.15,1.4);
   S.crit.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,vx:0,vy:0,r:U*rnd(1.25,1.55),ang:rnd(TAU),ta:rnd(TAU),f:FORMS[pick(PRED_F[S.stage])],col:HUNT,pred:1,
-    spd:U*(4.4+.22*S.stage),dash:U*(20+.4*S.stage),wind:Math.max(.36,.6-.022*S.stage),state:'wander',st:0,cool:1,la:0,minD:1e9,wt:rnd(2),ph:rnd(TAU),grab:0,stun:0,ring:-1});
+    spd:U*(3.4+.12*S.stage),dash:U*(15+.2*S.stage),wind:Math.max(.55,.8-.02*S.stage),state:'wander',st:0,cool:1,la:0,minD:1e9,wt:rnd(2),ph:rnd(TAU),grab:0,stun:0,ring:-1});
 }
 
 /* ---------- juice ---------- */
@@ -447,7 +447,7 @@ function eat(x,y,val,type,col){
   const rushing=S.rushT>0;
   const gain=val*chainMult()*(1+.2*lv('receptors'))*(rushing?2:1);
   S.dopa+=gain;S.total+=gain;
-  if(!rushing)S.rush=Math.min(1,S.rush+[.004,.022,0,.03][type]*(1+.25*lv('gland')));
+  if(!rushing)S.rush=Math.min(1,S.rush+[.006,.03,0,.04][type]*(1+.25*lv('gland')));
   if(type===0){puff(x,y,DOPA,3);sfx.mote();}
   else if(type===3){puff(x,y,YOU,9);floatTxt(x,y,'+'+Math.round(gain),YOU,19);sfx.gold();p.squash=.16;}
   else if(type===1){puff(x,y,col||PAPER,9);floatTxt(x,y,'+'+Math.round(gain),PAPER,19);sfx.prey();p.squash=.22;S.hitstop=Math.max(S.hitstop,.02);}
@@ -469,12 +469,12 @@ function endRush(){
 }
 function hurt(c){
   const p=S.p;if(p.inv>0||S.mode!=='play')return;
-  p.hp--;p.inv=1.6;
+  p.hp--;p.inv=2.6;
   if(S.chain>=10)floatTxt(p.x,p.y-p.r*2,'chain lost',PAPER,15);
   S.chain=0;S.chainT=0;
   const dx=p.x-c.x,dy=p.y-c.y,d=hyp(dx,dy)||1;p.vx=dx/d*p.r*16;p.vy=dy/d*p.r*16;
   S.shake=1;S.hitstop=.09;S.flash=.55;S.flashCol=HUNT;puff(p.x,p.y,HUNT,14,p.r*7);sfx.hurt();buzz(70);
-  c.state='rest';c.st=1.3;
+  c.state='rest';c.st=2.2;
   if(p.hp<=0)die();
 }
 function die(){
@@ -543,12 +543,12 @@ function sim(dt){
       S.trailT-=dt;if(S.trailT<=0){S.trailT=.045;S.trail.push({x:p.x,y:p.y,a:1});if(S.trail.length>9)S.trail.shift();}
       if(S.rushT<=0)endRush();
     }
-    if(lv('regen')&&p.hp<p.maxHp){S.regenT+=dt;if(S.regenT>(lv('regen')>1?15:25)){S.regenT=0;p.hp++;sfx.heart();floatTxt(p.x,p.y-U*2,'+1 heart',HEART,17);}}
-    if(p.hp<p.maxHp){S.heartT+=dt;if(S.heartT>20){S.heartT=0;const a=rnd(TAU),d=U*rnd(7,10);S.motes.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:U*.5,v:0,gold:0,heart:1,ph:rnd(TAU),pull:0,pv:0});}}
+    if(lv('regen')&&p.hp<p.maxHp){S.regenT+=dt;if(S.regenT>(lv('regen')>1?7:12)){S.regenT=0;p.hp++;sfx.heart();floatTxt(p.x,p.y-U*2,'+1 heart',HEART,17);}}
+    if(p.hp<p.maxHp){S.heartT+=dt;if(S.heartT>9){S.heartT=0;const a=rnd(TAU),d=U*rnd(7,10);S.motes.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:U*.5,v:0,gold:0,heart:1,ph:rnd(TAU),pull:0,pv:0});}}
   }
 
   const gulp=1+.25*lv('gulp'),vr=viewR(),desR=vr*1.9;
-  const magR=title?U*1.6:U*(2.4+.9*lv('lure'))*(rushing?1.7:1);
+  const magR=title?U*1.6:U*(3.3+.9*lv('lure'))*(rushing?1.7:1);
 
   // dopamine motes
   for(let i=S.motes.length-1;i>=0;i--){
@@ -577,7 +577,7 @@ function sim(dt){
       let got=d<p.r*gulp+c.r*.7;
       if(!got&&!c.pred)for(const b of S.buds)if(hyp(b.x-c.x,b.y-c.y)<b.r+c.r){got=true;break;}
       if(got){eatCrit(c);rm(S.crit,i);}
-    }else if(c.stun<=0&&d<p.r*.75+c.r*.75)hurt(c);
+    }else if(c.stun<=0&&d<p.r*.55+c.r*.6)hurt(c);
   }
   // hunters keep their distance from each other
   for(let i=0;i<S.crit.length;i++){const a=S.crit[i];if(!a.pred)continue;
@@ -632,7 +632,7 @@ function sim(dt){
     for(const c of S.crit){if(c.pred)predN++;else preyN++;}
     if(preyN<16+S.stage)spawnPrey(false);
     if(!title){
-      let want=PRED_N[S.stage]+Math.min(3,Math.floor(Math.max(0,S.gen-LAST)/2));
+      let want=PRED_N[S.stage]+Math.min(2,Math.floor(Math.max(0,S.gen-LAST)/3));
       if(S.stage===0&&S.t<9)want=0;
       if(predN<want)spawnPred();
     }
@@ -642,7 +642,7 @@ function eatCrit(c){
   if(c.pred){
     eat(c.x,c.y,30,2);
     const p=S.p;
-    if(p.hp<p.maxHp&&Math.random()<.4)S.motes.push({x:c.x,y:c.y,r:p.r*.5,v:0,gold:0,heart:1,ph:rnd(TAU),pull:0,pv:0});
+    if(p.hp<p.maxHp&&Math.random()<.75)S.motes.push({x:c.x,y:c.y,r:p.r*.5,v:0,gold:0,heart:1,ph:rnd(TAU),pull:0,pv:0});
   }else eat(c.x,c.y,c.v,1,c.col);
 }
 function preyAI(c,dt,dx,dy,d,title){
@@ -664,25 +664,25 @@ function predAI(c,dt,dx,dy,d,rushing){
   }else if(c.state==='wander'){
     c.wt-=dt;if(c.wt<=0){c.wt=rnd(1,2.5);c.ta+=rnd(-1,1);}
     tx=Math.cos(c.ta)*c.spd*.35;ty=Math.sin(c.ta)*c.spd*.35;
-    if(d<U*11*Math.pow(.72,lv('camo'))&&p.inv<=0)c.state='chase';
+    if(d<U*9*Math.pow(.72,lv('camo'))&&p.inv<=0)c.state='chase';
   }else if(c.state==='chase'){
     tx=dx/d*c.spd;ty=dy/d*c.spd;
     if(d>U*15)c.state='wander';
-    else if(d<U*6.5+c.r&&c.cool<=0&&p.inv<=0){c.state='wind';c.st=c.wind;c.la=Math.atan2(dy,dx);sfx.wind();}
+    else if(d<U*5.5+c.r&&c.cool<=0&&p.inv<=0){c.state='wind';c.st=c.wind;c.la=Math.atan2(dy,dx);sfx.wind();}
   }else if(c.state==='wind'){
     c.st-=dt;if(c.st>.14)c.la=Math.atan2(dy+p.vy*.12,dx+p.vx*.12);
     face=c.la;
-    if(c.st<=0){c.state='dash';c.st=.5;c.vx=Math.cos(c.la)*c.dash;c.vy=Math.sin(c.la)*c.dash;c.minD=1e9;}
+    if(c.st<=0){c.state='dash';c.st=.45;c.vx=Math.cos(c.la)*c.dash;c.vy=Math.sin(c.la)*c.dash;c.minD=1e9;}
   }else if(c.state==='dash'){
     c.st-=dt;c.minD=Math.min(c.minD,d);face=c.la;
     c.x+=c.vx*dt;c.y+=c.vy*dt;
     if(c.st<=0){
-      c.state='rest';c.st=1.1;
-      if(c.minD<(p.r*.75+c.r*.75)*1.9&&S.mode==='play'){floatTxt(p.x,p.y-U*2.2,'CLOSE!',YOU,20);sfx.near();if(S.rushT<=0)S.rush=Math.min(.99,S.rush+.08);}
+      c.state='rest';c.st=1.8;
+      if(c.minD<(p.r*.55+c.r*.6)*2.2&&S.mode==='play'){floatTxt(p.x,p.y-U*2.2,'CLOSE!',YOU,20);sfx.near();if(S.rushT<=0)S.rush=Math.min(.99,S.rush+.08);}
     }
     c.ang=face;return;
   }else{ // rest
-    c.st-=dt;if(c.st<=0){c.state='chase';c.cool=.5;}
+    c.st-=dt;if(c.st<=0){c.state='chase';c.cool=1.2;}
   }
   c.vx+=(tx-c.vx)*k;c.vy+=(ty-c.vy)*k;
   c.x+=c.vx*dt;c.y+=c.vy*dt;
@@ -718,9 +718,9 @@ function openEvolve(){
   S.mode='evolve';joy.on=false;joy.dx=joy.dy=0;
   const firstFinal=S.gen===LAST-1;
   S.gen++;S.stage=Math.min(S.gen,LAST);
-  S.dopa=Math.min(Math.max(0,S.dopa-S.need),needFor(S.gen)*.15);S.need=needFor(S.gen);
+  S.dopa=Math.min(Math.max(0,S.dopa-S.need),needFor(S.gen)*.5);S.need=needFor(S.gen);
   if(S.gen<=LAST)p.r*=1.12;
-  p.pop=.9;p.hp=Math.min(p.maxHp,p.hp+1);p.inv=2;
+  p.pop=.9;p.hp=p.maxHp;p.inv=2;
   S.flash=.8;S.flashCol='#ffffff';puff(p.x,p.y,YOU,26,p.r*9);puff(p.x,p.y,DOPA,18,p.r*7);puff(p.x,p.y,PAPER,14,p.r*5);
   sfx.evolve();buzz([30,40,30,40,60]);
   const f=FORMS[S.stage],past=S.gen>LAST;
@@ -747,7 +747,7 @@ $('cards').addEventListener('click',e=>{
     if(id==='membrane'){p.maxHp++;p.hp=Math.min(p.maxHp,p.hp+1);}
     if(id==='brood')S.buds.push({x:p.x-Math.cos(p.ang)*p.r*2,y:p.y-Math.sin(p.ang)*p.r*2,ang:p.ang,r:p.r*.42});
   }else p.hp=Math.min(p.maxHp,p.hp+1);
-  $('evolve').hidden=true;$('hud').classList.remove('evolving');S.mode='play';p.inv=1.6;
+  $('evolve').hidden=true;$('hud').classList.remove('evolving');S.mode='play';p.inv=2.5;
   S.rings.push({x:p.x,y:p.y,r:p.r,max:p.r*9,spd:p.r*26,stun:2.4,col:YOU,id:++S.ringId});
   sfx.pickc();buzz(20);
   if(S.gen===LAST)banner('Right now','Homo scrollens','Every ancestor you ever had survived long enough for this.');
@@ -975,7 +975,7 @@ function render(){
   // hunter dash lanes
   for(const c of S.crit){
     if(!c.pred||c.state!=='wind'||!vis(c.x,c.y,c.r*8))continue;
-    const len=c.dash*.5,k=1-c.st/c.wind;
+    const len=c.dash*.45,k=1-c.st/c.wind;
     ctx.globalAlpha=.18+.3*k;ctx.strokeStyle=HUNT;ctx.lineWidth=c.r*1.5;ctx.lineCap='round';
     ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+Math.cos(c.la)*len,c.y+Math.sin(c.la)*len);ctx.stroke();
   }
