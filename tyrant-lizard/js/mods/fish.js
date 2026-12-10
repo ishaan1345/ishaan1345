@@ -17,7 +17,7 @@ G.mod('fish', m => {
     const body = new T.SphereGeometry(.5, 6, 3); body.scale(.28, .22, 1);
     const tail = new T.ConeGeometry(.2, .32, 3); tail.rotateX(Math.PI / 2); tail.scale(.25, 1, 1); tail.translate(0, 0, -.58);
     const fin = new T.ConeGeometry(.08, .18, 3); fin.translate(0, .12, .05);
-    const silver = G.col(0xc7d3cf), belly = G.col(0xe8eeeb);
+    const silver = G.col(0x8ea3a6), belly = G.col(0xdfe7e4);
     return G.merge([
       { g: body, c: (x, y) => y < 0 ? belly : silver },
       { g: tail, c: dark }, { g: fin, c: dark }]);
@@ -296,7 +296,7 @@ G.mod('fish', m => {
       for (const sh of shoals) {
         if (!sh.on) continue;
         tmpC.copy(waterCol).lerp(fishCol, sh.a);
-        const FL = sh.FL * (1 + .2 / sh.FL);
+        const FL = sh.FL + .2 + .05 * L;
         for (let i = sh.k * PER; i < sh.k * PER + PER; i++) {
           if (flive[i] !== 1) continue;
           const h = fh[i] + Math.sin(fwag[i]) * .22, c = Math.cos(h), s = Math.sin(h), sx = .4 * FL * fsc[i], sy = .16 * FL, sz = FL * fsc[i], o = n * 16, oc = n * 3;
@@ -317,10 +317,10 @@ G.mod('fish', m => {
     for (const j of jumpers) {
       if (!j.on) continue;
       if (!j.frozen) { j.t += sdt; if (j.t >= j.T) { land(j); continue; } }
-      const u = j.frozen ? .5 : j.t / j.T, FL = j.FL;
+      const u = j.frozen ? .5 : j.t / j.T, FL = j.FL + .2 + .05 * L;
       pos.set(j.x0 + (j.x1 - j.x0) * u, G.WATER + 4 * j.H * u * (1 - u), j.z0 + (j.z1 - j.z0) * u);
       eu.set(-Math.atan2(4 * j.H * (1 - 2 * u), j.D), j.hd, .6 * u, 'YXZ');
-      q.setFromEuler(eu); scl.set(.32 * FL * 1.1, .3 * FL * 1.1, FL * 1.1);
+      q.setFromEuler(eu); scl.set(.48 * FL, .45 * FL, 1.5 * FL);
       leapMesh.setMatrixAt(nj++, mx.compose(pos, q, scl));
     }
     leapMesh.count = nj;

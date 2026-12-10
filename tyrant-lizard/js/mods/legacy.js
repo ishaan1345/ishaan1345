@@ -91,7 +91,7 @@ G.mod('legacy', m => {
 
   m.on('frame', (dt, mode, sdt) => {
     if (!active && !hatchArmed && !riseArmed) return;
-    if (hatchArmed && mode === 'intro' && P.d && P.d.mesh && P.d.mesh.visible) {
+    if (hatchArmed && mode !== 'title' && P.d && P.d.mesh && P.d.mesh.visible) { // the hatch, or a tap that skipped the intro
       hatchArmed = false;
       if (prof.gen >= 2) {
         if (reduced) G.fx.burst('ember', P.x, P.y + P.L * .3, P.z, 8, Math.max(.2, P.L * .4));

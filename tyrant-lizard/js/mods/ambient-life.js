@@ -156,8 +156,8 @@ G.mod('ambient-life', m => {
           const s = .1 * size; sx = s * (.8 + .2 * Math.sin(PH[i] * 40)); sz = s * 3.2; sy = s * .6;
           y = base + (.55 + .15 * Math.sin(PH[i] * 2.3 + i)) * k;
         } else if (kind === FIREFLY) {
-          const glow = clamp(Math.sin(PH[i] * (1.3 + (i % 5) * .13) + i * 1.7) * 1.8 - .2, 0, 1);
-          const s = .04 * size * (.15 + .85 * glow); sx = s * .5; sz = s * .5; sy = s * 1.3;
+          const glow = clamp(Math.sin(PH[i] * (1.3 + (i % 5) * .13) + i * 1.7) * 1.6 + .2, 0, 1);
+          const s = .1 * size * (.25 + .75 * glow); sx = s * .5; sz = s * .5; sy = s * 1.3;
           y = base + (.5 + .45 * Math.sin(PH[i] * .8 + i * .7)) * k * 1.1;
         } else {
           const s = .03 * size; sx = s * .5; sz = s * .5; sy = s * 1.4;
