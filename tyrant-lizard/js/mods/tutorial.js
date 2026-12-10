@@ -81,7 +81,7 @@ G.mod('tutorial', m => {
       },
       learn: () => sprintT >= 3, done: () => sprintHold >= .5 },
     roar: { secs: 4.2, text: () => keys ? 'Press Space to roar. It stuns anything your size or smaller.' : 'Roar stuns anything your size or smaller. Bigger foes flinch.',
-      trigger: () => P.roarCD <= 0 && ((prof.seen.hunted && dangerT >= 4) || scanDefend),
+      trigger: () => P.roarCD <= 0 && ((prof.seen.hunted && prof.seen.sprint && dangerT >= 4) || scanDefend),
       learn: () => roaredScared, done: () => doneRoar },
     ring: { secs: 4.2, text: () => 'The ring around Sprint is your breath. Let it refill.',
       trigger: () => P.sprinting && P.stam < .45 && P.lust <= 0, done: () => P.stam >= .95 },

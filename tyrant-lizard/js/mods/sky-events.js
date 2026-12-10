@@ -16,7 +16,7 @@ G.mod('sky-events', m => {
   /* ---- scratch objects and colours, built once ---- */
   const mx = new T.Matrix4(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), rad = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3();
   const c1 = new T.Color(), C = h => new T.Color().copy(G.col(h));
-  const cCore = C(0xff7a2a), cHalo = C(0xff5a1e), cBomb = C(0xffb050), cEmber = C(0xff9a4a), cAshA = C(0xc8502a), cAshB = C(0x4a4440);
+  const cCore = C(0xff7a2a), cHalo = C(0xff5a1e), cBomb = C(0xffb050), cEmber = C(0xff9a4a), cAshA = C(0xc8502a), cAshB = C(0x8a7c72);
   const cTrail = C(0x9fc4ff), cHead = C(0xfff4d6), cFbHead = C(0xc8ffd8), cFbTrail = C(0x7dffb0);
   const cBead = C(0xfff0dc), cStream = C(0xcfdcff), cWhite = C(0xffffff);
   const tErHor = C(0xff6a2a), tErFog = C(0xb0573a), tErHemi = C(0xff9a5a), tAuHemi = C(0x3fae86), tAuHor = C(0x1f5a4c);

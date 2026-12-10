@@ -138,8 +138,8 @@ G.mod('alphas', m => {
   m.css(`
 .m-alphas.rival{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--ember);border-radius:2px;padding:5px 9px 7px;opacity:1;transition:opacity .3s}
 .m-alphas.rival[data-kind=nemesis]{border-top-color:var(--blood)}
-.m-alphas.rival .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.m-alphas.rival .nm{font:700 .95rem var(--display);letter-spacing:.04em;color:var(--bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.m-alphas.rival .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px}
+.m-alphas.rival .nm{font:700 .95rem var(--display);letter-spacing:.04em;color:var(--bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .m-alphas.rival .tag{font:500 .68rem var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--bone-dim);white-space:nowrap}
 .m-alphas.rival .mbar{display:block;width:100%;height:4px;margin-top:5px}
 .m-alphas.rival .mbar i{transition:transform .2s ease-out}

@@ -41,7 +41,7 @@ G.mod('fish', m => {
   const waterCol = G.col(0x3a7f8c), fishCol = new T.Color(), moon = G.col(0x7d9a9a), wTint = G.col(0xffffff), wMoon = G.col(0x9fb3b8);
   const mx = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(0, 0, 0, 'YXZ'), pos = new T.Vector3(), scl = new T.Vector3();
 
-  let cd = 0, since = 99, spawnT = 0, jumpT = rnd(3, 6), imm = true, frameN = 0, discT = 0;
+  let lastMade = null, cd = 0, since = 99, spawnT = 0, jumpT = rnd(3, 6), imm = true, frameN = 0, discT = 0;
   let chipT = 0, chipShown = -1, chipGold = false, chipOn = false, feats = 0;
 
   const wet = (x, z, d) => G.height(x, z, 1) < G.WATER - d;
@@ -74,7 +74,7 @@ G.mod('fish', m => {
     for (const s of shoals) if (!s.on) { sh = s; break; }
     if (!sh) return null;
     const FL = flBy(L), n = Math.min(7 + Math.floor(rnd(0, 5)), maxN());
-    sh.on = true; sh.leave = false; sh.gen++; sh.n = n; sh.cx = cx; sh.cz = cz; sh.th = rnd(0, TAU); sh.turn = 0; sh.FL = FL;
+    lastMade = sh; sh.on = true; sh.leave = false; sh.gen++; sh.n = n; sh.cx = cx; sh.cz = cz; sh.th = rnd(0, TAU); sh.turn = 0; sh.FL = FL;
     sh.R = .8 + 3.5 * FL; sh.vc = .25 + .6 * FL; sh.bites = 0; sh.a = 0; sh.look = rnd(0, .25);
     const b = sh.k * PER, c = Math.cos(sh.th), s = Math.sin(sh.th);
     for (let i = 0; i < PER; i++) {
@@ -391,7 +391,7 @@ G.mod('fish', m => {
       since = 0; return wet(x, z, 0);
     }),
     jump: safe(mode => {
-      const sh = nearestShoal(.01, 1e9); if (!sh) return false;
+      const sh = lastMade && lastMade.on ? lastMade : nearestShoal(.01, 1e9); if (!sh) return false;
       for (const j of jumpers) if (j.frozen) { j.on = false; j.frozen = false; }
       const aim = mode === 'head' ? { x: P.x + Math.sin(P.th) * .4 * P.L, y: P.y + .45 * P.L, z: P.z + Math.cos(P.th) * .4 * P.L } : null;
       return launch(sh, true, mode, aim);
