@@ -1,0 +1,284 @@
+{
+ "_note": "Creative-director briefs for the 31 feature modules (js/mods/<name>.js), and the [designer, developer, QA] models first assigned. Fable is unavailable until Dec 15 (weekly limit).",
+ "features": [
+  {
+   "name": "weather",
+   "brief": "Living weather: clear, rain, thunderstorm, morning fog drifting in over minutes. Rain streaks and ground splashes around G.focus, overcast sky (G.light, sky uCover), dimmer light, closer haze (fogScale), lightning flash with distance-delayed thunder. Rain helps the hunter (alertRadius down). Tiny indicator in 'tr'. Lightning never hits the player. Feats weather:rain/storm/fog/clear/lightning.",
+   "models": [
+    "opus",
+    "fable",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "water-fx",
+   "brief": "Ripple rings and V wakes when player/animals wade or swim, splashes on shallow footfalls, droplets on leaving water, shoreline shimmer near camera. Instanced near G.WATER. Visual only.",
+   "models": [
+    "sonnet",
+    "sonnet",
+    "opus"
+   ]
+  },
+  {
+   "name": "quests",
+   "brief": "Instincts: 3 rotating short goals suited to stage/surroundings (swallow 3 lizards, fell a tree, scatter a herd with a roar, cross water, eat from a kill you did not make, survive a hunt...), each pays growth or a heal; streak bonus for sets. One-line tracker chip in 'tl', 'Instincts' pause page. Saved per life. Feat quest:done.",
+   "models": [
+    "fable",
+    "opus",
+    "opus"
+   ]
+  },
+  {
+   "name": "settings",
+   "brief": "Settings page via m.setting: vibration, screen shake (off/low/full), flashes, camera distance (camDist), left-handed controls (mirror action buttons), larger HUD text, FPS counter in 'tr', colour-blind-safe threat colours as G.opts.cb. Applies at once, persists per device.",
+   "models": [
+    "sonnet",
+    "sonnet",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "crocs",
+   "brief": "Deinosuchus lurks submerged in deep water (eyes and scutes showing), drifts toward waders, lunges after a clear telegraph. Slow on land, gives up fast. Always escapable by sprinting out; prey for Allosaurus/rex. New quadruped species + custom brain; spawns only near deep water; max 2. Feats croc:ambush, croc:slain.",
+   "models": [
+    "opus",
+    "fable",
+    "opus"
+   ]
+  },
+  {
+   "name": "ambient-life",
+   "brief": "Dragonflies over water, butterflies by day, fireflies at night in forest, drifting pollen/seed fluff, beetles scattering from footfalls. Visual only, follows G.focus (title screen too), 1-2 instanced draws.",
+   "models": [
+    "fable",
+    "sonnet",
+    "fable"
+   ]
+  },
+  {
+   "name": "achievements",
+   "brief": "~30 trophies across lives (first kill, each species, kill bigger than you, 50 swallowed whole, night survived as hatchling, apex under 8 min...) plus feat-bus ones. Per device. Unlock = gold G.ui.note + trophy:won. 'Trophies' pause page tile grid with progress.",
+   "models": [
+    "sonnet",
+    "sonnet",
+    "fable"
+   ]
+  },
+  {
+   "name": "music",
+   "brief": "Adaptive WebAudio score, no samples: modal theme on pads + bowed lead when exploring; hand drums/toms as a hunt builds (G.S.danger); darker at night; brass swell on evolve/apex; sting on death. Cross-fades, register grows with stage, ducks built-in drone via G.audio.mix. 20 minutes without annoying. Music setting off/low/full.",
+   "models": [
+    "fable",
+    "fable",
+    "opus"
+   ]
+  },
+  {
+   "name": "spino",
+   "brief": "Spinosaurus river boss from stage 3 (species 'sail' feature): named oversized rival, boss bar in 'top' slot, telegraphed lunge and tail sweep, one retreat into water to recover, huge reward. One at a time; ignores player until provoked. Feats boss:spawn, boss:slain.",
+   "models": [
+    "fable",
+    "opus",
+    "fable"
+   ]
+  },
+  {
+   "name": "sky-events",
+   "brief": "Rare spectacles: shooting stars/meteor shower at night, distant volcanic eruption (glow, ash plume, rumble, embers), aurora, total solar eclipse at noon ~30 s. Caption herald, <1 min, visual+audio only, sky:event feat. 1-2 per 10-minute run.",
+   "models": [
+    "opus",
+    "sonnet",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "codex",
+   "brief": "Field guide: log first sighting, times eaten, largest specimen per species. 'Field guide' pause page: name meaning, era, size, diet, two sentences of accurate natural history, danger rating vs current size; unmet = '???'. Per device. Reads G.SP when opened so other modules' species appear.",
+   "models": [
+    "opus",
+    "sonnet",
+    "opus"
+   ]
+  },
+  {
+   "name": "stealth",
+   "brief": "Moving without sprinting through cover (G.forest, tall plants) hides the player: prey notices later (alertRadius), predators lose interest (detectRadius); first bite from hiding = Ambush, double damage, satisfying cue. Standing still deepens it. Eye chip in 'tl' (hidden/seen/hunted) only when relevant. Feat stealth:ambush.",
+   "models": [
+    "sonnet",
+    "fable",
+    "fable"
+   ]
+  },
+  {
+   "name": "pack",
+   "brief": "From Velociraptor stage: roar near smaller same-species strays to recruit up to 3 allies (G.spawn ally/keep/extra + brain) that follow in formation, harry what you bite, feed at your kills, can be lost to big predators; survivors evolve with you. Pack chip in 'tl'. Feats pack:join, pack:lost.",
+   "models": [
+    "sonnet",
+    "fable",
+    "opus"
+   ]
+  },
+  {
+   "name": "decals",
+   "brief": "Footprints behind player and big animals (sized, oriented, on slope, fade ~40 s), blood stains at kills, dust scuffs where bodies fall. One InstancedMesh, canvas atlas, ring buffer <=300. Visual only.",
+   "models": [
+    "sonnet",
+    "sonnet",
+    "fable"
+   ]
+  },
+  {
+   "name": "mutations",
+   "brief": "8 new adaptations via m.trait + m.modify/events, e.g. Night Eyes, Thunder Roar, Carrion Nose (edge arrow to carcasses, more growth), Webbed Feet, Battering Skull, Venom, Second Wind (cheat death once per stage). Felt at once; explained in <=12 words.",
+   "models": [
+    "fable",
+    "opus",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "tutorial",
+   "brief": "First-minutes coaching, each tip once per device when it matters: move, Sprint + ring, Roar, eating a carcass in bites, red '!' and escaping, evolving/adaptations, water. G.ui.caption + pulsing highlight on the control. Profile flags; 'Replay tips' setting.",
+   "models": [
+    "opus",
+    "sonnet",
+    "opus"
+   ]
+  },
+  {
+   "name": "alphas",
+   "brief": "Occasional Alpha spawns: bigger, tougher, unique colours, generated name + epithet, overlay marker, growth bounty. Nemesis: whatever killed you returns next life near respawn, named and scarred, revenge reward. Feats alpha:slain, nemesis:slain.",
+   "models": [
+    "opus",
+    "opus",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "birds",
+   "brief": "Small birds and pterosaurs perch in tree crowns/open ground, burst up when player sprints past or roars, wheel as a flock, resettle; scavenger pterosaurs circle over carcasses (signals food). Instanced flapping silhouettes. Visual+audio only.",
+   "models": [
+    "fable",
+    "opus",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "legacy",
+   "brief": "Bloodline: points on death and apex (growth, kills, time) buy permanent perks on a 'Bloodline' pause page (hatch larger, more health, faster growth, keep more growth on death, shorter roar cooldown...), 3 ranks each; generation count and best animal. Per device, via m.modify. Feat legacy:gained.",
+   "models": [
+    "opus",
+    "opus",
+    "fable"
+   ]
+  },
+  {
+   "name": "target-ui",
+   "brief": "2D overlay ('draw' + G.project): soft ring under nearest biteable thing, size-class tag (snack/prey/rival/danger) fading in when close, bite-range arc when almost in reach, clearer predator wind-up warning. Max 3 markers, never covering animals. Honour G.opts.cb.",
+   "models": [
+    "fable",
+    "sonnet",
+    "fable"
+   ]
+  },
+  {
+   "name": "night-hunters",
+   "brief": "At night a pack of small troodontids shadows the player: glowing eye pairs at the haze edge, circling closer, nipping if ignored. Roar scatters them (nighthunters:repelled + short adrenaline buff); killing one scares the rest. Tiny capped damage, never lethal alone. Snacks at stages 4-5. Gone at dawn. New species + brain; emissive eye sprites.",
+   "models": [
+    "fable",
+    "fable",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "screen-fx",
+   "brief": "One full-screen layer under the HUD: speed streaks when sprinting, red heartbeat at low health, punch on big bites, golden pulse on growth, darker vignette when hunted, lens drops in water/rain (weather:* feats). Honours G.opts and reduced motion; never hides the dinosaur; no FOV changes.",
+   "models": [
+    "opus",
+    "sonnet",
+    "opus"
+   ]
+  },
+  {
+   "name": "skins",
+   "brief": "Unlockable colour morphs (albino, melanistic, tiger, sunset, swamp, bone, ember, ghost...) via G.S.pal + G.setSpecies, unlocked by simple feats, chosen on a 'Morphs' pause page with swatches. Per device; persists across evolutions and lives. Feat skin:unlocked.",
+   "models": [
+    "sonnet",
+    "sonnet",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "killcam",
+   "brief": "On kills that matter (first of a species, own weight class or bigger, legendary, alphas/bosses from feat bus): 1.2-2 s slow motion, low orbiting camera cut, letterbox, name caption. Max once per 25 s, never while hunted, skipped under reduced motion. Uses G.camera.cut + G.slowmo.",
+   "models": [
+    "opus",
+    "fable",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "migrations",
+   "brief": "Every few minutes a migration crosses the valley: 12-20 hadrosaurs or sauropods with young in a column under dust, caption + distant calls. Stragglers to hunt; charging in can start a telegraphed stampede. extra+keep animals with herding brain; caps totals; cleans up. Feats migration:start/end.",
+   "models": [
+    "sonnet",
+    "opus",
+    "fable"
+   ]
+  },
+  {
+   "name": "landmarks",
+   "brief": "Deterministic rare landmarks (hash of coarse grid): titan skeleton, geyser field, tar seep with bones, basalt column ring, giant fallen log, old nesting ground. Low-poly set pieces streamed near focus; discovering one gives a note, small growth gift, landmark:found; 'Discoveries' pause page; edge arrow to nearest undiscovered when close.",
+   "models": [
+    "fable",
+    "fable",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "frenzy",
+   "brief": "Chain kills/meals within seconds to build a frenzy meter x2..x5: more growth and speed per level, hotter chip in 'tl', rising screen/sound intensity; lapses gracefully. Top level triggers a short Rampage (trees and small animals in the path go flying). Feats frenzy:start(level), frenzy:end.",
+   "models": [
+    "fable",
+    "sonnet",
+    "opus"
+   ]
+  },
+  {
+   "name": "soundscape",
+   "brief": "Synthesised ambience by place: conifer wind vs open plains, lapping water near shore, frogs/night insects near water after dusk, distant herd calls and roars panned to real G.npcs bearings, rain/thunder on weather:* feats, hush when a big predator is near. <=12 voices, respects mute via G.audio.out, ducks under roars.",
+   "models": [
+    "opus",
+    "opus",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "fish",
+   "brief": "Shoals of dark darting fish just under the surface near the focus, scatter from the player, occasional jumper. Wading/swimming into a shoal snaps one up automatically: small heal + sliver of growth. Instanced, light flocking. Feat fish:caught.",
+   "models": [
+    "opus",
+    "sonnet",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "milestones",
+   "brief": "Size comparisons as notes (longer than a house cat, heavier than a grizzly, longer than a city bus), personal records (longest sprint, biggest meal, most kills in a minute), one-line summary at end of a life and at apex. G.ui.note only. Bests per device.",
+   "models": [
+    "opus",
+    "sonnet",
+    "sonnet"
+   ]
+  },
+  {
+   "name": "narrator",
+   "brief": "Nature-documentary captions at earned moments (first hunt, first night, first swim, first escape, new species, first death, meeting a titan, feat-bus events), max one per 25 s, never while hunted; ~60 varied lines. 'Chronicle' pause page timeline of this life's moments, saved per life.",
+   "models": [
+    "sonnet",
+    "opus",
+    "fable"
+   ]
+  }
+ ]
+}

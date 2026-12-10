@@ -356,7 +356,7 @@ G.mod('soundscape', m => {
         if (kind === 'forest') ok = f > .45 && h > Wl + 3;
         else if (kind === 'plain') ok = f < -.3 && h > Wl + 3;
         else if (kind === 'shore' && h > Wl + .2 && h < Wl + 1.2) {
-          for (let k = 0; k < 8 && !ok; k++) { const b = k * TAU / 8; ok = G.height(x + Math.cos(b) * 3, z + Math.sin(b) * 3, 2) < Wl || G.height(x + Math.cos(b) * 6, z + Math.sin(b) * 6, 2) < Wl; }
+          for (let k = 0; k < 8 && !ok; k++) { const b = k * TAU / 8; ok = G.height(x + Math.cos(b) * 3, z + Math.sin(b) * 3, 2) < Wl; }
         }
         if (ok) { G.placePlayer(x, z); return [r3(x), r3(z)]; }
       }

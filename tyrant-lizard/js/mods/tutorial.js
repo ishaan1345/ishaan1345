@@ -86,7 +86,7 @@ G.mod('tutorial', m => {
     ring: { secs: 4.2, text: () => 'The ring around Sprint is your breath. Let it refill.',
       trigger: () => P.sprinting && P.stam < .45 && P.lust <= 0, done: () => P.stam >= .95 },
     eat: { secs: 4.5, text: () => 'Stay on the kill. Every bite is growth until it is gone.',
-      trigger: () => !!eatSrc && eatSrc.alive && eatSrc.meat > 0, done: () => !eatSrc || eatSrc.meat <= 0 || !eatSrc.alive },
+      trigger: () => !!eatSrc && eatSrc.alive && eatSrc.meat > 0, done: () => !active.src || active.src.meat <= 0 || !active.src.alive },
     move: { secs: 4.5, text: () => keys ? 'WASD or the arrows to walk. Walk into smaller animals to bite.' : 'Drag anywhere to walk. Walk into smaller animals to bite.',
       trigger: () => moveArm && playT >= 1.2 && movedT < .8,
       learn: () => moveArm && playT >= 1.2 && movedT >= .8, done: () => movedT >= active.base + 1 },
