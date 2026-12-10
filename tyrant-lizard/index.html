@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tyrant Lizard</title>
+<meta name="claude:search" content="Tyrant Lizard is a 3D dinosaur game for phones. You hatch as a tiny Compsognathus, hunt and eat to grow, and evolve through six species until you are a full-grown Tyrannosaurus rex. Drag to move, hold Sprint to chase or escape, and tap Roar to frighten smaller animals.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Barlow+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* layout: full-bleed 3D canvas; HUD pinned to the safe-area corners; story cards sit low so the animal stays in view */
+  color-scheme: dark;
+  --dusk: #0d1210; --panel: rgba(13, 18, 16, .8); --bone: #f3ead8; --bone-dim: rgba(243, 234, 216, .68);
+  --ember: #f2b03c; --blood: #d8432f; --line: rgba(243, 234, 216, .22);
+  --display: 'Cinzel', 'Trajan Pro', Georgia, serif; --ui: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--dusk); color: var(--bone); font-family: var(--ui); font-size: 16px; overscroll-behavior: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ov, #vig, #cine, .bar, #flash, #fade { pointer-events: none; }
+#cine { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(6, 9, 8, .42) 100%); }
+#touch { position: fixed; inset: 0; }
+#vig { position: fixed; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 42%, rgba(216, 67, 47, .75) 100%); }
+.bar { position: fixed; left: 0; right: 0; height: 9%; background: #000; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+.bar.top { top: 0; transform: translateY(-101%); } .bar.bot { bottom: 0; transform: translateY(101%); }
+body[data-mode=intro] .bar, body[data-mode=evolve] .bar, body[data-mode=dead] .bar, body[data-mode=apex] .bar { transform: none; }
+#flash, #fade { position: fixed; inset: 0; opacity: 0; }
+#flash { background: #fff6dc; } #fade { background: #000; transition: opacity .45s ease; }
+#fade.on { opacity: 1; }
+
+/* ---- HUD ---- */
+#hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+body[data-mode=play] #hud { opacity: 1; }
+body[data-mode=play] #hud button { pointer-events: auto; }
+.who { position: absolute; top: calc(var(--st) + 12px); left: calc(var(--sl) + 14px); width: min(58vw, 250px); text-shadow: 0 1px 6px rgba(0, 0, 0, .7); }
+.name { font-family: var(--display); font-weight: 700; font-size: 1.12rem; letter-spacing: .04em; line-height: 1.1; }
+.sub { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--bone-dim); margin: 2px 0 7px; font-weight: 500; }
+.meter { height: 7px; background: rgba(13, 18, 16, .55); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.meter i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: var(--ember); transition: transform .25s ease-out; }
+.meter.hp { height: 5px; margin-top: 4px; width: 62%; } .meter.hp i { background: var(--blood); transform: scaleX(1); }
+.meter.hp.low { animation: pulse .7s infinite alternate; }
+@keyframes pulse { to { border-color: var(--blood); box-shadow: 0 0 8px var(--blood); } }
+.lbl { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--bone-dim); margin-top: 3px; }
+.ic { position: absolute; top: calc(var(--st) + 8px); right: calc(var(--sr) + 10px); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: rgba(13, 18, 16, .5); color: var(--bone); display: grid; place-items: center; }
+.acts { position: absolute; right: calc(var(--sr) + 16px); bottom: calc(var(--sb) + 22px); display: flex; align-items: flex-end; gap: 14px; }
+.act { --p: 1; --c: var(--ember); position: relative; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: rgba(13, 18, 16, .56); color: var(--bone); font: 600 .82rem var(--ui); letter-spacing: .16em; text-transform: uppercase; }
+.act::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--c) calc(var(--p) * 360deg), rgba(243, 234, 216, .2) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.4px)); }
+.act span { position: relative; }
+.act.sprint { width: 84px; height: 84px; --c: var(--bone); }
+.act.held { background: rgba(243, 234, 216, .3); } .act.wait { color: var(--bone-dim); }
+#stick { position: fixed; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#stick.on { opacity: 1; }
+#stick::before { content: ''; position: absolute; left: -54px; top: -54px; width: 108px; height: 108px; border-radius: 50%; border: 1.5px solid rgba(243, 234, 216, .4); background: rgba(13, 18, 16, .2); }
+#knob { position: absolute; left: -24px; top: -24px; width: 48px; height: 48px; border-radius: 50%; background: rgba(243, 234, 216, .78); }
+#toast { position: fixed; left: 50%; top: calc(var(--st) + 19%); transform: translate(-50%, -8px); text-align: center; opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; width: min(86vw, 420px); text-shadow: 0 2px 10px rgba(0, 0, 0, .85); }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast b { display: block; font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: .08em; }
+#toast span { display: block; font-size: .95rem; letter-spacing: .1em; color: var(--bone-dim); margin-top: 2px; }
+#caption { position: fixed; left: 50%; bottom: calc(var(--sb) + 14%); transform: translateX(-50%); width: min(84vw, 440px); text-align: center; font-family: var(--display); font-weight: 500; font-size: 1.05rem; letter-spacing: .05em; line-height: 1.4; opacity: 0; transition: opacity .6s; pointer-events: none; text-shadow: 0 2px 10px #000; }
+#caption.on { opacity: 1; }
+
+/* ---- screens ---- */
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(var(--st) + 20px) calc(var(--sr) + 20px) calc(var(--sb) + 22px) calc(var(--sl) + 20px); }
+.screen[hidden] { display: none; }
+.btn { font: 600 1.05rem var(--ui); letter-spacing: .2em; text-transform: uppercase; color: var(--bone); background: rgba(13, 18, 16, .6); border: 1px solid var(--line); border-radius: 3px; padding: 15px 22px; width: 100%; max-width: 330px; }
+.btn.go { background: var(--ember); border-color: var(--ember); color: #1c1408; }
+.btn:active { transform: translateY(1px); filter: brightness(1.15); }
+.over { font-size: .82rem; letter-spacing: .34em; text-transform: uppercase; color: var(--ember); font-weight: 600; }
+h1, h2 { font-family: var(--display); text-wrap: balance; }
+#title { justify-content: space-between; background: linear-gradient(180deg, rgba(13, 18, 16, .66) 0%, rgba(13, 18, 16, 0) 34%, rgba(13, 18, 16, 0) 58%, rgba(13, 18, 16, .88) 100%); }
+#title header { text-align: center; margin-top: 5vh; }
+#title h1 { text-transform: uppercase; font-weight: 900; font-size: clamp(2.7rem, 13.5vw, 5rem); line-height: .96; letter-spacing: .07em; text-shadow: 0 3px 22px rgba(0, 0, 0, .55); }
+#title h1 small { display: block; font-size: .44em; font-weight: 500; letter-spacing: .5em; margin: 0 0 .35em .5em; color: var(--ember); }
+#title header p { margin-top: 14px; font-size: .76rem; letter-spacing: .18em; text-wrap: balance; text-transform: uppercase; color: var(--bone-dim); }
+#title footer { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#title.has-save #btnCont { order: -1; background: var(--ember); border-color: var(--ember); color: #1c1408; }
+#title.has-save #btnNew { background: rgba(13, 18, 16, .6); border-color: var(--line); color: var(--bone); }
+#title footer p { order: 2; text-wrap: balance; font-size: .82rem; letter-spacing: .12em; color: var(--bone-dim); margin-top: 6px; text-align: center; }
+.card { margin-top: auto; width: 100%; max-width: 30rem; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 18px 18px 16px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.card h2 { font-weight: 700; font-size: 1.7rem; letter-spacing: .04em; line-height: 1.1; margin-top: 4px; }
+.card .mean { font-family: var(--display); font-weight: 500; color: var(--bone-dim); margin-top: 2px; }
+.card .facts { font-size: .86rem; letter-spacing: .13em; text-transform: uppercase; color: var(--bone-dim); margin-top: 9px; line-height: 1.5; }
+.card p.body { margin-top: 10px; font-size: 1.05rem; line-height: 1.35; color: var(--bone-dim); }
+.card .pick { margin-top: 14px; display: grid; gap: 8px; }
+.trait { text-align: left; width: 100%; background: rgba(243, 234, 216, .06); border: 1px solid var(--line); border-radius: 3px; padding: 10px 12px; color: var(--bone); font: 400 .98rem/1.25 var(--ui); }
+.trait b { display: block; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: .9rem; color: var(--ember); margin-bottom: 1px; }
+.trait:active { background: rgba(242, 176, 60, .22); }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 14px 0 4px; }
+.stats div { font-size: .76rem; letter-spacing: .16em; text-transform: uppercase; color: var(--bone-dim); }
+.stats b { display: block; font: 700 1.15rem var(--display); letter-spacing: .03em; color: var(--bone); text-transform: none; }
+.row { display: grid; gap: 8px; margin-top: 14px; justify-items: center; }
+#pause { justify-content: center; background: rgba(13, 18, 16, .72); }
+#pause .card { margin: 0; }
+#pause ul { list-style: none; padding: 0; margin: 10px 0 0; color: var(--bone-dim); font-size: .95rem; line-height: 1.5; }
+#pause ul b { color: var(--bone); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; font-size: .85rem; }
+#fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 30px; text-align: center; color: var(--bone-dim); }
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen { padding-top: calc(var(--st) + 10px); padding-bottom: calc(var(--sb) + 10px); }
+  #title header { margin-top: 0; } #title h1 { font-size: clamp(2rem, 13vh, 3.6rem); }
+  #title footer { flex-direction: row; flex-wrap: wrap; justify-content: center; } #title footer p { width: 100%; margin-top: 0; }
+  .card { margin-left: auto; margin-right: 0; max-width: 24rem; padding: 12px 14px; } .card .pick { gap: 5px; margin-top: 8px; } .trait { padding: 6px 10px; }
+  .bar { height: 6%; }
+}
+@media (prefers-reduced-motion: reduce) { .bar, #toast, #caption, #fade { transition: none; } .meter.hp.low { animation: none; border-color: var(--blood); } }
+</style>
+</head>
+<body data-mode="boot">
+<canvas id="gl"></canvas>
+<canvas id="ov"></canvas>
+<div id="cine"></div>
+<div id="vig"></div>
+<div id="touch"></div>
+<div class="bar top"></div><div class="bar bot"></div>
+
+<div id="hud">
+  <div class="who">
+    <div class="name" id="spName">Compsognathus</div>
+    <div class="sub" id="spSub">Hatchling</div>
+    <div class="meter"><i id="growFill"></i></div>
+    <div class="meter hp" id="hpBar"><i id="hpFill"></i></div>
+    <div class="lbl" id="growLbl">Grow to evolve</div>
+  </div>
+  <button class="ic" id="btnPause" aria-label="Pause"><svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true"><rect x="1" y="1" width="5" height="16" fill="currentColor"/><rect x="10" y="1" width="5" height="16" fill="currentColor"/></svg></button>
+  <div class="acts">
+    <button class="act roar" id="btnRoar"><span>Roar</span></button>
+    <button class="act sprint" id="btnSprint"><span>Sprint</span></button>
+  </div>
+</div>
+<div id="stick"><div id="knob"></div></div>
+<div id="toast"><b></b><span></span></div>
+<div id="caption"></div>
+
+<section class="screen" id="title" hidden>
+  <header>
+    <h1><small>Tyrant</small>Lizard</h1>
+    <p>Hatch small · Eat everything · Become king</p>
+  </header>
+  <footer>
+    <button class="btn go" id="btnNew">Hatch</button>
+    <button class="btn" id="btnCont" hidden>Continue</button>
+    <p>Drag anywhere to move. Hold Sprint. Tap Roar.</p>
+  </footer>
+</section>
+
+<section class="screen" id="evo" hidden>
+  <div class="card">
+    <div class="over">You have evolved</div>
+    <h2 id="evoName"></h2>
+    <div class="mean" id="evoMean"></div>
+    <div class="facts" id="evoFacts"></div>
+    <div class="pick" id="evoPick"></div>
+  </div>
+</section>
+
+<section class="screen" id="dead" hidden>
+  <div class="card">
+    <div class="over">Struck down</div>
+    <h2 id="deadName"></h2>
+    <p class="body" id="deadBody"></p>
+    <div class="row"><button class="btn go" id="btnRise">Rise again</button></div>
+  </div>
+</section>
+
+<section class="screen" id="apex" hidden>
+  <div class="card">
+    <div class="over">Apex predator</div>
+    <h2>Tyrant Lizard King</h2>
+    <p class="body">Twelve metres. Eight tonnes. Nothing in the valley hunts you now. Enjoy it. That light in the sky is new.</p>
+    <div class="stats" id="apexStats"></div>
+    <div class="row"><button class="btn go" id="btnKeep">Keep hunting</button><button class="btn" id="btnAgain">Hatch again</button></div>
+  </div>
+</section>
+
+<section class="screen" id="pause" hidden>
+  <div class="card">
+    <div class="over">Paused</div>
+    <h2 id="pauseName"></h2>
+    <ul id="pauseTraits"></ul>
+    <div class="row">
+      <button class="btn go" id="btnResume">Resume</button>
+      <button class="btn" id="btnSound">Sound: on</button>
+      <button class="btn" id="btnDetail">Detail: high</button>
+      <button class="btn" id="btnRestart">Start over</button>
+    </div>
+  </div>
+</section>
+
+<div id="flash"></div><div id="fade" class="on"></div>
+<div id="fail" hidden>This game needs WebGL and a connection to load its 3D engine. Reload to try again.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if (!window.THREE) document.getElementById('fail').hidden = false;</script>
+<script src="js/core.js"></script>
+<script src="js/dino.js"></script>
+<script src="js/world.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
