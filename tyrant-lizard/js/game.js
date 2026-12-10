@@ -14,6 +14,10 @@ const SPAWN = [
   [['para', 4], ['trike', 3], ['stego', 2.5], ['ankylo', 1.5], ['allo', 1.5], ['carno', 1.5], ['dilo', 1.5], ['pachy', 1.5], ['alamo', 1.2], ['rex', .7]]
 ];
 const HUNTER_CAP = [1, 1, 2, 2, 2, 1], POP = 22, GAIN = [1.15, 1, .85, .75, .65, .6];
+G.SPAWN = SPAWN;
+/* modules hook in through these two: stat() lets them adjust a number, emit() tells them something happened */
+const CX = { npc: null, target: null, source: null }, cx = (k, v) => { CX.npc = CX.target = CX.source = null; CX[k] = v; return CX; };
+const stat = (name, v, c) => G.stat ? G.stat(name, v, c) : v, emit = (e, a, b, c, d) => { if (G.emit) G.emit(e, a, b, c, d); };
 G.TRAITS = {
   teeth: { name: 'Serrated Teeth', text: 'Every bite cuts 35% deeper.' },
   legs: { name: 'Sprinter’s Legs', text: 'Run faster, and sprint for much longer.' },
@@ -25,14 +29,14 @@ G.TRAITS = {
   stalk: { name: 'Ambush Stripes', text: 'Broken shadow patterning. Prey notices you much later.' }
 };
 
-const S = G.S = { mode: 'boot', stage: 0, g: 0, traits: {}, seen: {}, apex: false, legendDone: -1,
+const S = G.S = { mode: 'boot', stage: 0, g: 0, traits: {}, seen: {}, apex: false, legendDone: -1, pal: null,
   stats: { kills: 0, meals: 0, time: 0, deaths: 0, big: '', bigL: 0 }, spawnT: 0, legendT: 20, legend: null, hit: 0, evoReady: 0, apexReady: 0 };
 const mkAnim = () => ({ v: 0, turn: 0, bite: -1, roar: 0, eat: 0, chew: 0, look: 0, fear: 0, limp: 0 });
 const P = G.P = { x: 0, y: 0, z: 0, th: Math.PI, v: 0, L: .6, sc: .6, hp: 1, maxHp: 1, run: 4, stam: 1, stamT: 0, bite: -1, biteCD: 0, tgt: null, hit: false,
-  roarT: 0, roarCD: 0, hurtT: 0, inv: 0, kx: 0, kz: 0, lust: 0, flash: 0, pitch: 0, sprinting: false, swim: 0, dead: 0, stepI: 0, anim: mkAnim(), d: null, sp: null };
+  roarT: 0, roarCD: 0, roarMax: 9, hurtT: 0, inv: 0, kx: 0, kz: 0, lust: 0, flash: 0, pitch: 0, sprinting: false, swim: 0, dead: 0, stepI: 0, anim: mkAnim(), d: null, sp: null };
 const npcs = G.npcs = [];
 const inp = G.inp = { x: 0, z: 0, sprint: false };
-const reachOf = (aL, bL) => .5 * aL + .28 * bL;
+const reachOf = G.reachOf = (aL, bL) => .5 * aL + .28 * bL;
 const rhoOf = n => n.L * n.sp.rk / P.L;
 G.rhoOf = rhoOf;
 G.massAt = (sp, g) => sp.mass[0] * Math.pow(sp.mass[1] / sp.mass[0], clamp(g, 0, 1));
@@ -57,38 +61,40 @@ G.makeEgg = () => { eggGeos(); return new T.Mesh(eggGeo, eggMat); };
 /* ---------- player ---------- */
 G.setSpecies = key => {
   if (P.d) { G.scene.remove(P.d.mesh); P.d.mesh.geometry.dispose(); P.d.mat.dispose(); }
-  P.sp = SP[key]; P.d = G.makeDino(key, { traits: S.traits }); G.scene.add(P.d.mesh);
+  P.sp = SP[key]; P.d = G.makeDino(key, { traits: S.traits, pal: S.pal }); G.scene.add(P.d.mesh);
   sizeUpdate(true); P.sc = P.L; P.d.mesh.scale.setScalar(P.L);
 };
 function sizeUpdate(heal) {
   const sp = P.sp, ratio = P.maxHp > 0 ? P.hp / P.maxHp : 1;
   P.L = sp.len * (sp.j0 + (1 - sp.j0) * clamp(S.g, 0, 1));
-  P.maxHp = 30 * P.L * P.L; P.hp = heal ? P.maxHp : ratio * P.maxHp;
+  P.maxHp = 30 * P.L * P.L * stat('maxHp', 1); P.hp = heal ? P.maxHp : ratio * P.maxHp;
   P.run = 5.5 * Math.pow(P.L, .45) * sp.spd * (S.traits.legs ? 1.12 : 1);
 }
 G.sizeUpdate = sizeUpdate;
 G.placePlayer = (x, z) => { P.x = x; P.z = z; P.y = G.groundY(x, z); P.v = 0; P.kx = P.kz = 0; };
 
-function feed(gain, x, y, z) {
+function feed(gain, x, y, z, src) {
   if (S.traits.jaw) gain *= 1.3;
+  gain = Math.max(0, stat('gain', gain, cx('source', src || null)));
   const m0 = G.massAt(P.sp, S.g);
   S.g = Math.min(1, S.g + gain); sizeUpdate();
   P.hp = Math.min(P.maxHp, P.hp + P.maxHp * .12);
   S.stats.meals++;
   const dm = G.massAt(P.sp, S.g) - m0;
   if (dm > 0) G.ui.float(x, y, z, '+' + G.fmtMass(dm), 'grow');
-  A.grow();
+  A.grow(); emit('eat', gain, src || null);
   if (S.g >= 1) { if (S.stage < 5) { if (!S.evoReady) S.evoReady = .9; } else if (!S.apex && !S.apexReady) S.apexReady = 1.6; }
 }
 
 function hurtPlayer(n, dmg) {
   if (P.inv > 0 || S.mode !== 'play') return;
-  dmg = Math.min(dmg * .5 * (S.traits.hide ? .7 : 1), P.maxHp * .34);
+  dmg = Math.min(stat('damageTaken', dmg * .5 * (S.traits.hide ? .7 : 1), cx('source', n)), P.maxHp * .34); if (!(dmg > 0)) return;
   P.hp -= dmg; P.hurtT = S.traits.regen ? 2 : 4.5; P.inv = .8; P.flash = 1;
-  const d = Math.hypot(P.x - n.x, P.z - n.z) || 1; P.kx = (P.x - n.x) / d * P.run * 1.7; P.kz = (P.z - n.z) / d * P.run * 1.7;
+  const sx = n.x === undefined ? P.x + Math.sin(P.th) : n.x, sz = n.z === undefined ? P.z + Math.cos(P.th) : n.z; // a module may pass a bare { cause } as the source
+  const d = Math.hypot(P.x - sx, P.z - sz) || 1; P.kx = (P.x - sx) / d * P.run * 1.7; P.kz = (P.z - sz) / d * P.run * 1.7;
   G.fx.burst('blood', P.x, P.y + P.L * .25, P.z, 8, Math.max(.25, P.L * .2));
-  A.bite(n.L, .8); A.hurt(); G.ui.hurt(dmg / P.maxHp);
-  if (P.hp <= 0) { P.hp = 0; P.dead = 1; P.deadT = 0; S.mode = 'dead'; S.stats.deaths++; A.roar(P.L, .5); G.ui.onDeath(n); }
+  A.bite(n.L || 1, .8); A.hurt(); G.ui.hurt(dmg / P.maxHp); emit('hurt', n, dmg);
+  if (P.hp <= 0) { P.hp = 0; P.dead = 1; P.deadT = 0; S.mode = 'dead'; S.stats.deaths++; A.roar(P.L, .5); G.ui.onDeath(n); emit('death', n); }
 }
 G.respawn = () => {
   S.g = Math.max(0, S.g * .7); P.dead = 0; P.d.mesh.rotation.z = 0; sizeUpdate(true); P.inv = 3.5; P.bite = -1; P.tgt = null; P.roarT = 0; P.stam = 1;
@@ -96,27 +102,28 @@ G.respawn = () => {
   const a = rnd(TAU); let x = P.x, z = P.z;
   for (let i = 0; i < 12; i++) { const r = W.fog * rnd(.5, .8), b = a + i * .9; x = P.x + Math.sin(b) * r; z = P.z + Math.cos(b) * r; if (G.height(x, z, 1) > G.WATER + 1) break; }
   for (let i = npcs.length - 1; i >= 0; i--) removeNpc(npcs[i]);
-  G.placePlayer(x, z);
+  G.placePlayer(x, z); emit('respawn');
 };
 
 function doRoar() {
   if (P.roarCD > 0 || P.bite >= 0 || S.mode !== 'play') return false;
-  P.roarT = 1.15; P.roarCD = S.traits.plume ? 4.5 : 9; A.roar(P.L, 1); G.ui.shake(.55);
-  const R = (6 * P.L + 5) * (S.traits.plume ? 1.4 : 1), lim = S.traits.plume ? 1.6 : 1.05;
+  P.roarT = 1.15; P.roarCD = P.roarMax = stat('roarCooldown', S.traits.plume ? 4.5 : 9); A.roar(P.L, 1); G.ui.shake(.55);
+  const R = stat('roarRadius', (6 * P.L + 5) * (S.traits.plume ? 1.4 : 1)), lim = S.traits.plume ? 1.6 : 1.05; let scared = 0;
   G.fx.burst('dust', P.x, P.y + .06 * P.L, P.z, 16, P.L * .5);
   for (const n of npcs) {
-    if (n.dead || n.nest || n.sp.temper === 'titan') continue;
+    if (n.dead || n.nest || n.ally || n.sp.temper === 'titan') continue;
     if (Math.hypot(n.x - P.x, n.z - P.z) > R + n.L * .4) continue;
-    if (rhoOf(n) < lim) { n.st = 'stun'; n.t = rnd(1.3, 2); n.tgt = null; n.v = 0; }
+    if (rhoOf(n) < lim) { n.st = 'stun'; n.t = rnd(1.3, 2); n.tgt = null; n.v = 0; scared++; }
     else if (n.tgt === P) { n.st = 'recover'; n.t = 1; n.bt = 1; }
   }
+  emit('roar', R, scared);
   return true;
 }
 G.doRoar = doRoar;
 
 function chomp(n) {
   n.meat--; const hy = n.y + (n.nest ? .3 * n.L : .12 * n.L);
-  feed(n.gain / n.meat0, n.x, hy + .3 * P.L, n.z);
+  feed(n.gain / n.meat0, n.x, hy + .3 * P.L, n.z, n);
   G.fx.burst(n.nest ? 'shell' : 'chunk', n.x, hy, n.z, 7, Math.max(.2, P.L * .16));
   A.crunch(P.L); G.ui.shake(.08);
   if (n.meat <= 0) n.sink = .001;
@@ -126,16 +133,16 @@ function playerUpdate(dt) {
   const sp = P.sp, a = P.anim;
   P.biteCD -= dt; P.roarCD -= dt; P.inv -= dt; P.hurtT -= dt; P.lust -= dt; P.flash = Math.max(0, P.flash - dt * 4);
   if (P.roarT > 0) P.roarT -= dt;
-  if (P.hurtT <= 0 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * (S.traits.regen ? .11 : .045) * dt);
+  if (P.hurtT <= 0 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + P.maxHp * stat('regen', S.traits.regen ? .11 : .045) * dt);
   // stamina
   const mag = Math.min(1, Math.hypot(inp.x, inp.z));
   const wantSprint = inp.sprint && mag > .2 && (P.stam > .02 || P.lust > 0);
   if (wantSprint && !P.sprinting && P.stam < .12 && P.lust <= 0) P.sprinting = false; else P.sprinting = wantSprint;
-  if (P.sprinting) { if (P.lust <= 0) P.stam = Math.max(0, P.stam - dt * (S.traits.legs ? .13 : .22)); P.stamT = .5; }
-  else { P.stamT -= dt; if (P.stamT <= 0) P.stam = Math.min(1, P.stam + dt * .32); }
+  if (P.sprinting) { if (P.lust <= 0) P.stam = Math.max(0, P.stam - dt * stat('staminaDrain', S.traits.legs ? .13 : .22)); P.stamT = .5; }
+  else { P.stamT -= dt; if (P.stamT <= 0) P.stam = Math.min(1, P.stam + dt * stat('staminaRegen', .32)); }
   // steering
   const depth = G.WATER - G.groundY(P.x, P.z); P.swim = depth > .3 * P.L ? 1 : 0;
-  let speed = P.run * (P.sprinting ? 1.45 : 1) * (P.lust > 0 ? 1.15 : 1) * (P.swim ? .6 : depth > 0 ? .85 : 1);
+  let speed = stat('speed', P.run * (P.sprinting ? 1.45 : 1) * (P.lust > 0 ? 1.15 : 1) * (P.swim ? .6 : depth > 0 ? .85 : 1));
   if (P.roarT > .5) speed *= .25;
   let wv = 0, turn = 0;
   if (mag > .12) {
@@ -154,10 +161,10 @@ function playerUpdate(dt) {
   if (P.bite < 0 && P.biteCD <= 0 && P.roarT <= 0) {
     let best = null, bs = 1e9, food = null, fd = 1e9;
     for (const n of npcs) {
-      if (n.swallow || n.sink || n.sc < .7) continue;
+      if (n.swallow || n.sink || n.sc < .7 || n.ally) continue;
       const d = Math.hypot(n.x - P.x, n.z - P.z), reach = reachOf(P.L, n.L);
       if (n.dead || n.nest) { if (n.meat > 0 && d < reach * 1.2 + .2 * P.L && d < fd) { food = n; fd = d; } continue; }
-      if (rhoOf(n) > 1.7 || d > reach + .6 * P.L) continue;
+      if (!(n.biteable === undefined ? rhoOf(n) <= 1.7 : n.biteable) || d > reach + .6 * P.L) continue;
       const ang = Math.abs(angDiff(Math.atan2(n.x - P.x, n.z - P.z), P.th));
       if (ang > 1.35 && d > reach * .7) continue;
       const sc = d + ang * P.L * .4; if (sc < bs) { bs = sc; best = n; }
@@ -175,7 +182,7 @@ function playerUpdate(dt) {
         P.hit = true;
         if (d < reach * 1.35) {
           if (food) { if (n.meat > 0) chomp(n); }
-          else { A.bite(P.L, 1); G.ui.shake(.16); damageNpc(n, 5 * P.L * P.L * sp.feroc * 1.6 * (S.traits.teeth ? 1.35 : 1), P); }
+          else { A.bite(P.L, 1); G.ui.shake(.16); const dmg = stat('biteDamage', 5 * P.L * P.L * sp.feroc * 1.6 * (S.traits.teeth ? 1.35 : 1), cx('target', n)); emit('bite', n, dmg); damageNpc(n, dmg, P); }
         } else A.bite(P.L, .4);
       }
     }
@@ -194,7 +201,7 @@ function playerUpdate(dt) {
     if (dx > min || dx < -min || dz > min || dz < -min) continue;
     const d = Math.hypot(dx, dz) || .001; if (d >= min || G.isFelled(tr)) continue;
     if (P.L > 5.5 && P.v > P.run * .5 && G.fellTree(tr, Math.sin(P.th), Math.cos(P.th))) {
-      G.fx.burst('leaf', tr.x, tr.y + 11 * tr.s, tr.z, 22, 2.4 * tr.s); A.crack(); A.thud(8, .5); G.ui.shake(.3); P.v *= .8;
+      G.fx.burst('leaf', tr.x, tr.y + 11 * tr.s, tr.z, 22, 2.4 * tr.s); A.crack(); A.thud(8, .5); G.ui.shake(.3); P.v *= .8; emit('treefall', tr);
     } else { P.x = tr.x + dx / d * min; P.z = tr.z + dz / d * min; }
   }
   // ground
@@ -205,7 +212,7 @@ function playerUpdate(dt) {
   // footfalls
   const stepI = Math.floor(P.d.st.ph / Math.PI);
   if (stepI !== P.stepI) { P.stepI = stepI;
-    if (P.v > P.run * .2) {
+    if (P.v > P.run * .2) { emit('step', P, P.x, P.z, P.L);
       if (depth > 0) { G.fx.burst('splash', P.x, G.WATER + .05, P.z, 5, Math.max(.3, P.L * .2)); A.splash(clamp(P.L / 6, .2, 1)); }
       else { A.step(Math.max(P.L, 1.6), P.sprinting ? .75 : .5); if (P.L > 2.5 || P.sprinting) G.fx.burst('dust', P.x, P.y + .03 * P.L, P.z, P.L > 6 ? 4 : 2, P.L * .16); if (P.L > 7) G.ui.shake(.05); }
     } }
@@ -222,15 +229,17 @@ G.playerPose = dt => {
 /* ---------- other animals ---------- */
 function mkNpc(key, x, z, o) {
   o = o || {};
-  const sp = SP[key], L = sp.len * (o.size || rnd(.72, 1)), d = G.makeDino(key, { legend: o.legend });
+  const sp = SP[key], L = sp.len * (o.size || rnd(.72, 1)), d = G.makeDino(key, { legend: o.legend, pal: o.pal });
   const n = { key, sp, L, d, x, z, y: G.groundY(x, z), th: rnd(TAU), v: 0, st: 'idle', t: rnd(.5, 4), cd: rnd(2, 7), ag: 0, tx: x, tz: z, bt: 1, flash: 0, tgt: null, from: null,
     leader: o.leader || null, ox: 0, oz: 0, legend: !!o.legend, dead: 0, meat: 0, sc: o.pop ? .01 : 1, alive: true, near: 0, tire: 0, jink: 0, jt: 0, graze: false, pitch: 0, stepI: 0, anim: mkAnim() };
-  n.hp = n.maxHp = 12 * L * L * sp.tough * (o.legend ? 1.8 : 1);
+  n.hp = n.maxHp = 12 * L * L * sp.tough * (o.legend ? 1.8 : 1) * (o.hp || 1);
+  n.dmgMul = o.dmg || 1; n.gainMul = o.gain || 1; n.brain = o.brain || null; n.ally = !!o.ally; n.extra = !!o.extra || !!o.ally; n.keep = !!o.keep; n.biteable = o.biteable; n.name = o.name || ''; n.data = o.data || null; n.yOff = 0; n.cmd = { v: 0, th: 0, turn: 3 };
   n.run = 5.5 * Math.pow(L, .45) * sp.spd * (o.legend ? 1.1 : 1);
   if (n.leader) { const a = rnd(TAU), r = L * rnd(1.2, 2.6); n.ox = Math.sin(a) * r; n.oz = Math.cos(a) * r; }
   d.mesh.scale.setScalar(L * n.sc); d.mesh.position.set(x, n.y, z); d.mesh.rotation.y = n.th;
-  G.scene.add(d.mesh); npcs.push(n); return n;
+  G.scene.add(d.mesh); npcs.push(n); emit('spawn', n); return n;
 }
+G.spawn = mkNpc;
 function mkNest(x, z, L) {
   eggGeos();
   const mesh = new T.Mesh(nestGeo, eggMat); mesh.scale.setScalar(L); mesh.rotation.y = rnd(TAU);
@@ -239,10 +248,11 @@ function mkNest(x, z, L) {
 }
 function removeNpc(n) {
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
-  n.alive = false; G.scene.remove(n.d.mesh);
+  n.alive = false; G.scene.remove(n.d.mesh); emit('despawn', n);
   if (!n.nest) { n.d.mesh.geometry.dispose(); n.d.mat.dispose(); }
   if (S.legend === n) { S.legend = null; if (!n.dead) S.legendT = 15; }
 }
+G.removeNpc = removeNpc;
 G.clearNpcs = () => { for (let i = npcs.length - 1; i >= 0; i--) removeNpc(npcs[i]); S.legend = null; };
 
 function setFlee(n, from, t) { n.st = 'flee'; n.from = from; n.t = t; n.tgt = null; n.jt = 0; n.tire = 0; const fl = from === P ? P.L : from.L; n.safe = (4 * fl + 2 * n.L + 4) * 2.2; }
@@ -251,7 +261,8 @@ function calm(n) {
   const wasP = n.tgt === P; n.tgt = null; n.cd = rnd(9, 14); n.st = 'walk'; n.t = rnd(4, 7);
   const a = wasP ? Math.atan2(n.x - P.x, n.z - P.z) + rnd(-.6, .6) : rnd(TAU), r = n.L * rnd(5, 9); n.tx = n.x + Math.sin(a) * r; n.tz = n.z + Math.cos(a) * r;
 }
-const huntersOn = () => { let c = 0; for (const n of npcs) if (n.tgt === P && !n.dead && n.sp.temper === 'hunt' && rhoOf(n) > 1.25) c++; return c; };
+G.ai = { flee: setFlee, aggro: setAggro, calm };
+const huntersOn = G.huntersOn = () => { let c = 0; for (const n of npcs) if (n.tgt === P && !n.dead && n.sp.temper === 'hunt' && rhoOf(n) > 1.25) c++; return c; };
 function findPrey(n) {
   let best = null, bd = 7 * n.L + 10;
   for (const m of npcs) {
@@ -264,9 +275,10 @@ function findPrey(n) {
 
 function damageNpc(n, dmg, by) {
   if (n.dead) return;
-  n.hp -= dmg; n.flash = 1;
+  n.hp -= dmg; n.flash = 1; emit('damage', n, dmg, by);
   G.fx.burst('blood', n.x, n.y + n.L * n.sp.hh, n.z, 6 + Math.min(10, n.L * 2 | 0), Math.max(.22, n.L * .2));
   if (n.hp <= 0) return kill(n, by);
+  if (by !== P && !(by && by.alive)) return; // hurt by the world (a module's lightning, a rockfall): nobody to flee from or fight
   const fleer = n.sp.temper === 'flee' || (n.sp.temper === 'hunt' && (by === P ? rhoOf(n) : n.L / by.L) < .8);
   if (fleer) { if (n.st !== 'stun') setFlee(n, by, 7); n.tire = by === P ? 3.2 : 0; }
   else if (n.st === 'wind' || n.st === 'lunge' || n.st === 'recover') n.ag = Math.max(n.ag, 6);
@@ -277,7 +289,7 @@ function kill(n, by) {
   const rho = rhoOf(n);
   n.dead = 1; n.st = 'dead'; n.dt = 0; n.side = Math.random() < .5 ? 1 : -1; n.v = 0; n.tgt = null; n.hp = 0;
   n.meat = n.meat0 = clamp(Math.round(rho * 3), 1, 5);
-  n.gain = Math.min(.4, clamp(.24 * Math.pow(rho, 1.3), .03, .17) * GAIN[S.stage] * (n.legend ? 2.2 : 1));
+  n.gain = Math.min(.4, clamp(.24 * Math.pow(rho, 1.3), .03, .17) * GAIN[S.stage] * (n.legend ? 2.2 : 1) * (n.gainMul || 1));
   if (n.L > 3) A.thud(n.L, clamp(1.2 - Math.hypot(n.x - P.x, n.z - P.z) / (W.fog * .6), 0, 1));
   if (by === P) {
     S.stats.kills++; if (n.L > S.stats.bigL) { S.stats.bigL = n.L; S.stats.big = n.sp.name; }
@@ -285,9 +297,10 @@ function kill(n, by) {
     S.hit = rho > .5 ? .07 : .03; G.ui.shake(.12 + Math.min(.4, rho * .25)); G.ui.buzz(rho > .5 ? 30 : 12);
     if (n.legend) { G.ui.toast('Legendary kill', n.sp.name + ' · a feast'); G.fx.burst('glow', n.x, n.y + n.L * .3, n.z, 30, n.L * .4); }
     else if (!S.seen[n.key]) { S.seen[n.key] = 1; G.ui.toast(n.sp.name, '“' + n.sp.mean + '”'); }
-    if (rho < .5) { n.swallow = .001; n.meat = 0; A.gulp(); feed(n.gain, n.x, n.y + n.L * .5 + P.L * .3, n.z); if (rho < .25) A.squeak(); }
+    if (rho < .5) { n.swallow = .001; n.meat = 0; A.gulp(); feed(n.gain, n.x, n.y + n.L * .5 + P.L * .3, n.z, n); if (rho < .25) A.squeak(); }
   } else if (by && by.alive) { by.st = 'feed'; by.t = rnd(7, 11); by.tgt = n; }
   for (const m of npcs) if (m.tgt === n && m !== by) calm(m);
+  emit('kill', n, by, rho);
 }
 
 function deadUpdate(n, dt) {
@@ -308,13 +321,15 @@ function npcUpdate(n, dt, live) {
   n.t -= dt; n.cd -= dt; n.flash = Math.max(0, n.flash - dt * 4);
   let wv = 0, wth = n.th, tr = 3.2 / Math.pow(n.L, .3) + 1.2;
   a.bite = -1; a.eat = 0; a.roar = 0; a.fear = 0; a.chew = 0; a.look = 0;
-  switch (n.st) {
+  let own = false; // a module-supplied brain may drive this animal instead of the built-in behaviour
+  if (n.brain) { const c = n.cmd; c.v = 0; c.th = n.th; c.turn = tr; try { own = n.brain(n, dt, c, live) === true; } catch (e) { console.error('[brain ' + n.key + ']', e); n.brain = null; } if (own) { wv = c.v; wth = c.th; tr = c.turn; } }
+  if (!own) switch (n.st) {
     case 'idle': case 'walk': {
-      if (live) {
+      if (live && !n.ally) {
         const prey = rho <= 1.7 && (sp.temper === 'flee' || (sp.temper === 'hunt' && rho < .8));
-        if (prey && dist < (3 * P.L + 1.5 * n.L + 2) * (P.sprinting ? 1.3 : 1) * (S.traits.stalk ? .6 : 1)) { setFlee(n, P, rnd(5, 8)); if (n.L < 1) A.squeak(); break; }
+        if (prey && dist < stat('alertRadius', (3 * P.L + 1.5 * n.L + 2) * (P.sprinting ? 1.3 : 1) * (S.traits.stalk ? .6 : 1), cx('npc', n))) { setFlee(n, P, rnd(5, 8)); if (n.L < 1) A.squeak(); break; }
         if (sp.temper === 'hunt' && rho >= .8) {
-          if (rho > 1.25) { if (n.cd <= 0 && P.inv <= 0 && dist < Math.max(7 * n.L, 12) && huntersOn() < HUNTER_CAP[S.stage]) { setAggro(n, P, 9); break; } }
+          if (rho > 1.25) { if (n.cd <= 0 && P.inv <= 0 && dist < stat('detectRadius', Math.max(7 * n.L, 12), cx('npc', n)) && huntersOn() < stat('hunterCap', HUNTER_CAP[S.stage])) { setAggro(n, P, 9); break; } }
           else if (dist < 1.5 * n.L + P.L && n.cd <= 0) { setAggro(n, P, 8); break; }
         }
         if (sp.temper === 'defend' && rho <= 2.4 && dist < .85 * n.L + .6 * P.L) { n.near += dt; if (n.near > 1.1) { setAggro(n, P, 6); break; } } else n.near = Math.max(0, n.near - dt);
@@ -370,7 +385,7 @@ function npcUpdate(n, dt, live) {
         const t = n.tgt;
         if (t && (t === P || (t.alive && !t.dead))) {
           const d = Math.hypot(t.x - n.x, t.z - n.z), an = Math.abs(angDiff(Math.atan2(t.x - n.x, t.z - n.z), n.th));
-          if (d < reachOf(n.L, t.L) * 1.2 && an < 1) { const dmg = 5 * n.L * n.L * sp.feroc; if (t === P) hurtPlayer(n, dmg); else { damageNpc(t, dmg, n); } }
+          if (d < reachOf(n.L, t.L) * 1.2 && an < 1) { const dmg = 5 * n.L * n.L * sp.feroc * n.dmgMul; if (t === P) hurtPlayer(n, dmg); else { damageNpc(t, dmg, n); } }
         }
         if (n.st === 'lunge') { n.st = 'recover'; n.t = .8; }
       }
@@ -384,16 +399,17 @@ function npcUpdate(n, dt, live) {
       if (live && rho > 1.25 && dist < 2.2 * n.L && P.inv <= 0) { n.tgt = null; setAggro(n, P, 7); }
     } break;
   }
+  if (wv > 0) wv = stat('npcSpeed', wv, cx('npc', n));
   const turn = clamp(angDiff(wth, n.th), -tr * dt, tr * dt); n.th += turn;
   n.v += (wv - n.v) * Math.min(1, dt * 4);
   n.x += Math.sin(n.th) * n.v * dt; n.z += Math.cos(n.th) * n.v * dt;
-  const gy = G.groundY(n.x, n.z); n.y = Math.max(gy, G.WATER - .3 * n.L);
+  const gy = G.groundY(n.x, n.z); n.y = Math.max(gy, G.WATER - .3 * n.L) + n.yOff;
   a.v = n.v / n.L; a.turn = turn / Math.max(dt, .001);
   const m = n.d.mesh; m.position.set(n.x, n.y, n.z); m.rotation.y = n.th;
   if (n.L > 1.5) { const e = .3 * n.L, s = Math.sin(n.th), c = Math.cos(n.th), sl = (G.groundY(n.x + s * e, n.z + c * e) - G.groundY(n.x - s * e, n.z - c * e)) / (2 * e); n.pitch += ((n.y > gy ? 0 : -Math.atan(sl) * .8) - n.pitch) * Math.min(1, dt * 5); m.rotation.x = n.pitch; }
   n.d.mat.emissive.setRGB(n.flash * .7 + (n.legend ? .12 : 0), n.flash * .12 + (n.legend ? .09 : 0), n.flash * .1);
   n.d.update(dt, a);
-  if (n.L > 5 && n.v > 1) { const si = Math.floor(n.d.st.ph / Math.PI); if (si !== n.stepI) { n.stepI = si; const vol = clamp(1 - dist / (W.fog * .45), 0, 1); if (vol > .05) { A.step(n.L, vol * .6); if (n.L > 15 && vol > .4) G.ui.shake(vol * .12); } } }
+  if (n.L > 5 && n.v > 1) { const si = Math.floor(n.d.st.ph / Math.PI); if (si !== n.stepI) { n.stepI = si; emit('step', n, n.x, n.z, n.L); const vol = clamp(1 - dist / (W.fog * .45), 0, 1); if (vol > .05) { A.step(n.L, vol * .6); if (n.L > 15 && vol > .4) G.ui.shake(vol * .12); } } }
 }
 
 /* ---------- populating the valley ---------- */
@@ -424,14 +440,14 @@ function spawnTick(dt, initial) {
   let live = 0, hunters = 0, food = 0, nests = 0; const far = W.fog * 1.45;
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], d = Math.hypot(n.x - P.x, n.z - P.z);
-    if (d > (n.legend ? far * 1.8 : far) && n.tgt !== P) { removeNpc(n); continue; }
-    if (n.nest) { nests++; continue; } if (n.dead) continue;
+    if (d > (n.legend ? far * 1.8 : far) && n.tgt !== P && !n.keep) { removeNpc(n); continue; }
+    if (n.nest) { nests++; continue; } if (n.dead || n.extra) continue;
     live++; if (isHunter(n.sp)) hunters++; if (rhoOf(n) <= 1.5 && d < W.fog && !(n.sp.temper === 'hunt' && rhoOf(n) >= .8)) food++;
   }
   const r0 = initial ? .22 : .95, r1 = initial ? .95 : 1.12;
   if (food < 7) { const k = pickKey(isFood); if (k) { const small = SP[k].len / P.L < .6; spawnAt(k, small && !initial ? .32 : r0, small && !initial ? .8 : r1, { pop: small && !initial }); return; } }
-  if (live < POP) {
-    const k = pickKey(sp => hunters < HUNTER_CAP[S.stage] + 1 || !isHunter(sp));
+  if (live < stat('pop', POP)) {
+    const k = pickKey(sp => hunters < stat('hunterCap', HUNTER_CAP[S.stage]) + 1 || !isHunter(sp));
     if (k) { const hunter = isHunter(SP[k]); spawnAt(k, initial && hunter ? .7 : r0, r1, {}); }
   }
   if (S.stage <= 2 && nests < 2 && Math.random() < (initial ? .5 : .15)) spawnAt('nest', initial ? .3 : .9, 1.05);
@@ -446,6 +462,7 @@ function spawnTick(dt, initial) {
     }
   }
 }
+G.spawnGroup = spawnGroup; G.spawnAt = spawnAt; G.spawnNest = mkNest; G.damageNpc = damageNpc; G.hurtPlayer = hurtPlayer; G.feed = feed; G.killNpc = kill;
 G.populate = () => { for (let i = 0; i < 40; i++) spawnTick(0, true); };
 
 /* ---------- one step of the world ---------- */
@@ -465,15 +482,16 @@ G.simUpdate = dt => {
   if (S.apexReady > 0) { S.apexReady -= dt; if (S.apexReady <= 0) { S.apexReady = 0; S.apex = true; G.ui.onApex(); } }
   // how hunted are you
   let dz = 0; for (const n of npcs) if (n.tgt === P && !n.dead) dz = Math.max(dz, rhoOf(n) > 1.25 ? 1 : .5);
-  S.danger = dz;
+  S.danger = dz; emit('sim', dt);
 };
 /* animals keep breathing during cutscenes */
 G.idleUpdate = dt => { for (let i = npcs.length - 1; i >= 0; i--) { const n = npcs[i]; if (n.nest) continue; if (n.dead) deadUpdate(n, dt); else { n.anim.v *= .9; n.anim.bite = -1; n.d.update(dt, n.anim); } } };
-G.evolveNow = () => { S.stage = Math.min(5, S.stage + 1); S.g = 0; S.legendT = 20; G.setSpecies(STAGES[S.stage]); };
+G.evolveNow = () => { S.stage = Math.min(5, S.stage + 1); S.g = 0; S.legendT = 20; G.setSpecies(STAGES[S.stage]); emit('evolve', S.stage, P.sp); };
 G.shadows = () => {
   G.shadowBegin();
   if (P.d && P.d.mesh.visible) G.shadowAdd(P.x + Math.sin(P.th) * .05 * P.sc, P.z + Math.cos(P.th) * .05 * P.sc, P.sc * .42, P.sc * .95, P.th);
   for (const n of npcs) { if (n.nest) { G.shadowAdd(n.x, n.z, n.L * 2.6, n.L * 2.6, 0); continue; } if (n.sink || n.swallow) continue; const s = n.L * n.sc; G.shadowAdd(n.x, n.z, s * (n.dead ? .6 : .42) * (n.sp.bw > .09 ? 1.4 : 1), s * .95, n.th); }
+  emit('shadows');
   G.shadowEnd();
 };
 })();

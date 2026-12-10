@@ -45,6 +45,7 @@ const KEYS = [
 ].map(k => ({ t: k[0], zen: col(k[1]), hor: col(k[2]), sun: col(k[3]), sunI: k[4], hs: col(k[5]), hg: col(k[6]), hi: k[7], cloud: col(k[8]), star: k[9] }));
 const tc = { zen: new T.Color(), hor: new T.Color(), sun: new T.Color(), cloud: new T.Color(), tmp: new T.Color(), tmp2: new T.Color() };
 const sunDir = new T.Vector3(), moonDir = new T.Vector3(-.45, .62, -.64).normalize(), lightDir = new T.Vector3();
+const LI = G.light = { sun: null, hemi: null, fog: null, sky: null, day: 1, night: 0, sunDir, lightDir };
 function applyTime() {
   const t = W.time; let i = 1; while (KEYS[i].t < t) i++;
   const a = KEYS[i - 1], b = KEYS[i], f = (t - a.t) / (b.t - a.t || 1);
@@ -62,7 +63,8 @@ function applyTime() {
   u.uZen.value.copy(tc.zen); u.uHor.value.copy(tc.hor); u.uSunDir.value.copy(sunDir); u.uSunCol.value.copy(tc.sun).multiplyScalar(day); u.uCloud.value.copy(tc.cloud); u.uStar.value = star;
   W.night = star; W.day = day;
   // painted backdrop follows the light
-  ridgeMats[0].color.copy(tc.zen).lerp(tc.hor, .78);
+  LI.day = day; LI.night = star; if (G.emit) { G.emit('light', LI); renderer.setClearColor(scene.fog.color); }
+  ridgeMats[0].color.copy(scene.fog.color).lerp(tc.zen, .22);
   ridgeMats[1].color.copy(tc.zen).multiplyScalar(.55).lerp(tc.hor, .55);
   volMat.color.copy(tc.zen).multiplyScalar(.45).lerp(tc.hor, .5);
   glowMat.color.setRGB(1.6 + star * 1.6, .55 + star * .4, .15);
@@ -260,6 +262,8 @@ function mkShadow(max, op) {
   return { mesh, n: 0, max };
 }
 const NV = new T.Vector3();
+/* unit ground normal at (x, z), sampled over a span of e metres; writes into out (a Vector3) */
+G.groundNormal = (x, z, e, out) => out.set(G.groundY(x - e, z) - G.groundY(x + e, z), 2 * e, G.groundY(x, z - e) - G.groundY(x, z + e)).normalize();
 G.shadowBegin = () => { G.dinoShadow.n = 0; };
 G.shadowAdd = (x, z, sx, sz, ry) => {
   const S = G.dinoShadow; if (S.n >= S.max) return;
@@ -277,12 +281,13 @@ G.initWorld = canvas => {
   scene = G.scene = new T.Scene(); scene.fog = new T.Fog(0x000000, 10, 100);
   cam = G.cam = new T.PerspectiveCamera(60, 1, .1, 1000);
   hemi = new T.HemisphereLight(0xffffff, 0x444444, 1); sun = new T.DirectionalLight(0xffffff, 1); scene.add(hemi, sun, sun.target);
+  LI.sun = sun; LI.hemi = hemi; LI.fog = scene.fog;
   Object.assign(FXC, { dust: col('#b9a47c'), blood: col('#a3211c'), meat: col('#b8322a'), bone: col('#efe6cf'), leaf: col('#4f8f3f'), leaf2: col('#7fae4a'), shell: col('#efe7d2'), water: col('#bfe3ea'), glow: col('#ffc45a'), glow2: col('#ff7a2a') });
 
   skyMat = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { uZen: { value: new T.Color() }, uHor: { value: new T.Color() }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uMoonDir: { value: moonDir }, uCloud: { value: new T.Color() }, uStar: { value: 0 }, uTime: U.uTime, uMet: { value: new T.Vector4(.3, .5, -.8, 0) } },
+    uniforms: { uZen: { value: new T.Color() }, uHor: { value: new T.Color() }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color() }, uMoonDir: { value: moonDir }, uCloud: { value: new T.Color() }, uStar: { value: 0 }, uCover: { value: 0 }, uTime: U.uTime, uMet: { value: new T.Vector4(.3, .5, -.8, 0) } },
     vertexShader: 'varying vec3 vDir;void main(){vDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform vec3 uZen,uHor,uSunDir,uSunCol,uMoonDir,uCloud;uniform float uStar,uTime;uniform vec4 uMet;varying vec3 vDir;
+    fragmentShader: `uniform vec3 uZen,uHor,uSunDir,uSunCol,uMoonDir,uCloud;uniform float uStar,uTime,uCover;uniform vec4 uMet;varying vec3 vDir;
       float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}
       void main(){
@@ -295,14 +300,14 @@ G.initWorld = canvas => {
           c+=vec3(step(.9972,h))*uStar*smoothstep(.02,.3,d.y)*(.6+.4*sin(uTime*2.5+h*90.));
           float md=max(dot(d,uMoonDir),0.);c=mix(c,vec3(1.7,1.8,2.),smoothstep(.9992,.9995,md)*uStar);c+=vec3(.25,.3,.45)*pow(md,60.)*uStar*.4;}
         if(d.y>0.){vec2 uv=d.xz/(d.y+.16)*1.25+vec2(uTime*.004,uTime*.0015);float n=vn(uv)*.55+vn(uv*2.3+7.)*.3+vn(uv*5.1+3.)*.15;
-          float m=smoothstep(.5,.74,n)*smoothstep(0.,.14,d.y);c=mix(c,uCloud*(.75+.5*n),m*.88);}
+          float m=smoothstep(.5-uCover*.36,.74-uCover*.32,n)*smoothstep(0.,.14,d.y);c=mix(c,uCloud*(.75+.5*n)*(1.-uCover*.4),m*(.88+uCover*.1));}
         float mt=max(dot(d,normalize(uMet.xyz)),0.);c+=uMet.w*vec3(1.,.75,.45)*(pow(mt,4000.)*40.+pow(mt,300.)*2.+pow(mt,20.)*.35);
         if(d.y<0.)c=mix(c,uHor,1.-smoothstep(-.03,0.,d.y));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <encodings_fragment>
       }` });
-  sky = new T.Mesh(new T.SphereGeometry(1, 24, 14), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+  sky = new T.Mesh(new T.SphereGeometry(1, 24, 14), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky); LI.sky = skyMat.uniforms;
 
   // painted horizon: two mountain ridges, one volcano, smoke
   backdrop = new T.Group(); scene.add(backdrop);
@@ -335,7 +340,7 @@ G.initWorld = canvas => {
   { const ix = new Uint16Array(TN * TN * 6); let o = 0; for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const k = j * TV + i; ix[o++] = k; ix[o++] = k + TV; ix[o++] = k + 1; ix[o++] = k + 1; ix[o++] = k + TV; ix[o++] = k + TV + 1; } TG.setIndex(new T.BufferAttribute(ix, 1)); }
   terrain = new T.Mesh(TG, new T.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 2, specular: 0x050505 })); terrain.frustumCulled = false; scene.add(terrain);
   { const g = new T.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
-    water = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x3a7f8c, transparent: true, opacity: .8, shininess: 140, specular: 0xffffff, depthWrite: false })); water.frustumCulled = false; scene.add(water); }
+    water = G.water = new T.Mesh(g, new T.MeshPhongMaterial({ color: 0x3a7f8c, transparent: true, opacity: .8, shininess: 140, specular: 0xffffff, depthWrite: false })); water.frustumCulled = false; scene.add(water); }
 
   // shadows + vegetation layers
   G.dinoShadow = mkShadow(72, .42);
@@ -372,7 +377,8 @@ G.worldUpdate = (dt, px, pz, L, force) => {
   W.time = (W.time + dt / W.dayLen) % 1;
   applyTime();
   const fog = W.fog = Math.max(44, 34 * L);
-  scene.fog.near = fog * .28; scene.fog.far = fog;
+  const fs = G.stat ? clamp(G.stat('fogScale', 1), .25, 1) : 1; W.fogVis = fog * fs; // modules may pull the haze closer, never push it past the streamed world
+  scene.fog.near = fog * .28 * fs; scene.fog.far = fog * fs;
   cam.near = Math.max(.05, L * .12); cam.far = fog * 6; cam.updateProjectionMatrix();
   const cell = .5 * Math.pow(1.25, Math.ceil(Math.log(fog / 41 / .5) / Math.log(1.25)));
   const moved = terrainUpdate(px, pz, cell, force);

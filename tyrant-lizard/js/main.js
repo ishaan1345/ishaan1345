@@ -7,6 +7,10 @@ const $ = id => document.getElementById(id);
 const KEY = 'tyrant-lizard-save';
 let cam, ovc, ox, odpr = 1, last = 0, hudT = 0, saveT = 0, quality = 1, et = 0, sub = '', cardUp = false, saved = null;
 let TD = null, egg = null, hatched = false, ht = 0, capN = 0, warned = false, vig = 0, ft = 16, slowT = 0;
+let modeNow = 'boot', camCut = null, slowS = 1, slowLeft = 0, capT = 0;
+const emit = (e, a, b, c, d) => { if (G.emit) G.emit(e, a, b, c, d); }, stat = (n, v) => G.stat ? G.stat(n, v) : v;
+const opts = G.opts = { haptics: true, shake: 1, flash: 1 }; // comfort switches; a settings module may change them
+const caps = [], notes = []; let noteT = 0;
 const TP = { x: 0, y: 0, z: 0, th: 2.4 };
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -14,14 +18,18 @@ const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: 
 const floats = [], toasts = []; let toastT = 0;
 G.ui = {
   toast(t, s) { toasts.push([t, s || '']); if (toasts.length > 2) toasts.shift(); },
+  note(title, text, tone) { if (notes.length < 6) notes.push([title, text || '', tone || '']); },
+  caption(t, secs) { if (S.mode !== 'play') return; if (caps.length < 3) caps.push([t, secs || 3.2]); },
+  flash(k) { flash(k); },
+  arrow(dx, dz, col, size, pulse) { edgeArrow(dx, dz, col || 'rgba(243,234,216,.85)', size || 9, pulse || 0); },
   float(x, y, z, txt, kind) { if (floats.length < 24) floats.push({ x, y, z, txt, kind, t: 0 }); },
-  shake(a) { if (!reduce) CAM.shake = Math.min(1, Math.max(CAM.shake, a)); },
+  shake(a) { if (!reduce) CAM.shake = Math.min(1, Math.max(CAM.shake, a * opts.shake)); },
   hurt(f) { vig = Math.min(1, .55 + f * 1.4); G.ui.shake(.45); G.ui.buzz(70); },
-  buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },
+  buzz(ms) { try { if (opts.haptics && navigator.vibrate) navigator.vibrate(ms); } catch (e) {} },
   onDeath(n) { setMode('dead'); et = 0; cardUp = false; inp.sprint = false; $('deadName').textContent = P.sp.name;
-    $('deadBody').textContent = (n && n.sp ? 'A' + (/^[AEIOU]/.test(n.sp.name) ? 'n ' : ' ') + n.sp.name + ' ended this life.' : 'This life is over.') + ' Your bloodline goes on: a little smaller, no less hungry.'; },
+    $('deadBody').textContent = (n && n.sp ? 'A' + (/^[AEIOU]/.test(n.sp.name) ? 'n ' : ' ') + n.sp.name + ' ended this life.' : n && n.cause ? n.cause + ' ended this life.' : 'This life is over.') + ' Your bloodline goes on: a little smaller, no less hungry.'; },
   onEvolve() { setMode('evolve'); et = 0; sub = 'charge'; cardUp = false; inp.sprint = false; A.sting(); P.anim.v = 0; P.anim.bite = -1; P.anim.eat = 0; P.v = 0; },
-  onApex() { setMode('apex'); et = 0; sub = 'roar'; cardUp = false; A.sting(); P.v = 0; P.anim.v = 0; P.anim.bite = -1; P.anim.eat = 0; }
+  onApex() { setMode('apex'); et = 0; sub = 'roar'; cardUp = false; A.sting(); P.v = 0; P.anim.v = 0; P.anim.bite = -1; P.anim.eat = 0; emit('apex'); }
 };
 function toastUpdate(dt) {
   const el = $('toast'); toastT -= dt;
@@ -29,17 +37,30 @@ function toastUpdate(dt) {
   else if (toastT <= 0 && toasts.length && S.mode === 'play') { const t = toasts.shift(); el.firstElementChild.textContent = t[0]; el.lastElementChild.textContent = t[1]; el.classList.add('on'); toastT = 2.8; }
 }
 function caption(t) { const el = $('caption'); if (t) { el.textContent = t; el.classList.add('on'); } else el.classList.remove('on'); }
+function noteUpdate(dt) {
+  // captions queued by modules (story lines, hints) and the small notes (unlocks, milestones) each show one at a time
+  if (capT > 0) { capT -= dt; if (capT <= 0) { caption(''); capT = -.5; } } else if (capT < 0) capT = Math.min(0, capT + dt); else if (caps.length && S.mode === 'play') { const c = caps.shift(); caption(c[0]); capT = c[1]; }
+  const el = $('note'); noteT -= dt;
+  if (noteT <= 0 && el.classList.contains('on')) { el.classList.remove('on'); noteT = .35; }
+  else if (noteT <= 0 && notes.length && S.mode === 'play') { const n = notes.shift(); el.firstElementChild.textContent = n[0]; el.lastElementChild.textContent = n[1]; el.dataset.tone = n[2]; el.classList.add('on'); noteT = 2.4; }
+}
 function showScreen(id) { for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== id; }
-function setMode(m) { S.mode = m; document.body.dataset.mode = m; if (m !== 'play') { stickEnd(); $('toast').classList.remove('on'); } }
+function setMode(m) {
+  S.mode = m; document.body.dataset.mode = m;
+  if (m !== 'play') { stickEnd(); $('toast').classList.remove('on'); $('note').classList.remove('on'); if (m !== 'pause') { caps.length = 0; if (capT > 0) { caption(''); capT = 0; } camCut = null; slowLeft = 0; } }
+  if (m !== modeNow) { const prev = modeNow; modeNow = m; emit('mode', m, prev); }
+}
 function fade(on, then) { $('fade').classList.toggle('on', on); if (then) setTimeout(then, 480); }
-function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = reduce ? '.5' : '1'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s ease-out'; f.style.opacity = '0'; })); }
+function flash(k) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = ((reduce ? .5 : 1) * (k === undefined ? 1 : clamp(k, 0, 1) * opts.flash)).toFixed(2); requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = 'opacity 1.1s ease-out'; f.style.opacity = '0'; })); }
 
 /* ---------- saving ---------- */
 function snap() {
   const playing = S.mode !== 'title' && S.mode !== 'boot' && S.mode !== 'intro';
-  return { v: 1, muted: A.muted, quality, game: playing ? { stage: S.stage, g: +S.g.toFixed(3), traits: Object.keys(S.traits), seen: Object.keys(S.seen), stats: S.stats, apex: S.apex, legendDone: S.legendDone, time: +W.time.toFixed(3) } : saved };
+  if (playing) emit('save');
+  const md = G.modData || { run: {}, profile: {} };
+  return { v: 1, muted: A.muted, quality, mods: md.profile, game: playing ? { stage: S.stage, g: +S.g.toFixed(3), traits: Object.keys(S.traits), seen: Object.keys(S.seen), stats: S.stats, apex: S.apex, legendDone: S.legendDone, time: +W.time.toFixed(3), pal: S.pal, mods: md.run } : saved };
 }
-function save() { try { const s = snap(); saved = s.game; localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+function save() { try { const s = snap(), j = JSON.stringify(s); saved = JSON.parse(j).game; localStorage.setItem(KEY, j); } catch (e) {} }
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 
 /* ---------- camera ---------- */
@@ -52,8 +73,14 @@ function orbit(cx, cy, cz, ang, dist, h, lookH, side) {
 }
 function cameraUpdate(dt) {
   const port = G.portrait, L = CAM.Ls; let rate = 4, fx = P.x, fy = P.y, fz = P.z, fl = P.sc, cut = port ? .12 : .17;
-  if (S.mode === 'play' || S.mode === 'pause') {
-    const half = cam.fov * Math.PI / 360, pitch = port ? .36 : .26, elev = pitch + Math.atan((port ? .24 : .28) * Math.tan(half)), d = (port ? 3 : 2.8) * L;
+  let cutOn = false;
+  if (camCut && S.mode === 'play') { // a module has borrowed the camera for a moment (see G.camera.cut)
+    camCut.t -= dt; let o = camCut.o; try { if (camCut.fn) o = camCut.fn(camCut.t, dt) || o; } catch (e) { o = null; }
+    if (o && camCut.t > 0) { orbit(o.x, o.y, o.z, o.ang || 0, o.dist || 3 * L, o.h === undefined ? L : o.h, o.lookH || 0, 0); rate = o.rate || 5; CAM.ty = P.y; cutOn = true; } else { camCut = null; CAM.rate = 2.5; }
+  }
+  if (cutOn) { /* already aimed */ }
+  else if (S.mode === 'play' || S.mode === 'pause') {
+    const half = cam.fov * Math.PI / 360, pitch = port ? .36 : .26, elev = pitch + Math.atan((port ? .24 : .28) * Math.tan(half)), d = (port ? 3 : 2.8) * L * clamp(stat('camDist', 1), .6, 1.8);
     const la = .9 * L * clamp(P.v / (P.run || 1), 0, 1.3);
     CAM.lx += (Math.sin(P.th) * la - CAM.lx) * Math.min(1, dt * 2.2); CAM.lz += (Math.cos(P.th) * la * .7 - CAM.lz) * Math.min(1, dt * 2.2);
     CAM.ty += (P.y - CAM.ty) * Math.min(1, dt * 4);
@@ -120,6 +147,7 @@ function readInput() {
 function resize() {
   G.resize(); odpr = Math.min(window.devicePixelRatio || 1, 2);
   ovc.width = Math.round(G.vw * odpr); ovc.height = Math.round(G.vh * odpr); ox.setTransform(odpr, 0, 0, odpr, 0, 0);
+  emit('resize', G.vw, G.vh);
 }
 
 /* ---------- title ---------- */
@@ -156,11 +184,13 @@ function enterWorld(g) {
   S.stage = g ? g.stage : 0; S.g = g ? g.g : 0; S.traits = {}; S.seen = {}; S.apex = g ? !!g.apex : false; S.legendDone = g ? g.legendDone : -1; S.legend = null; S.legendT = 20; S.evoReady = 0; S.apexReady = 0;
   if (g) { for (const k of g.traits || []) if (G.TRAITS[k]) S.traits[k] = 1; for (const k of g.seen || []) S.seen[k] = 1; Object.assign(S.stats, g.stats || {}); W.time = g.time || .05; }
   else { S.stats = { kills: 0, meals: 0, time: 0, deaths: 0, big: '', bigL: 0 }; W.time = .045; }
-  G.clearNpcs(); P.dead = 0; P.bite = -1; P.tgt = null; P.roarT = 0; P.roarCD = 0; P.stam = 1; P.inv = 3; P.glow = 0; P.th = Math.PI; P.pitch = 0; P.maxHp = 0;
+  S.pal = g && g.pal ? g.pal : null; if (G.modsEnter) G.modsEnter(g ? g.mods : null); // module data for this life is restored before anything reads it
+  G.clearNpcs(); P.dead = 0; P.bite = -1; P.tgt = null; P.roarT = 0; P.roarCD = 0; P.stam = 1; P.inv = 3; P.glow = 0; P.th = Math.PI; P.pitch = 0; P.maxHp = 0; P.lust = 0;
   G.setSpecies(STAGES[S.stage]);
   const s = landSpot(0, 0, 500, f => Math.abs(f - .04) < .07); CAM.Ls = P.L; CAM.snap = true; CAM.lx = CAM.lz = 0; CAM.ang = .5;
   G.worldUpdate(0, s[0], s[1], P.L, true); G.placePlayer(s[0], s[1]); CAM.ty = P.y;
-  G.populate(); G.skyU().uMet.value.w = S.apex ? 1 : 0; warned = !!g; toasts.length = 0;
+  G.populate(); G.skyU().uMet.value.w = S.apex ? 1 : 0; warned = !!g; toasts.length = 0; notes.length = 0; caps.length = 0;
+  G.focus.x = P.x; G.focus.z = P.z; G.focus.y = P.y; G.focus.L = P.L; emit('enter', !!g);
 }
 function newGame() {
   A.init(); A.click(); fade(true, () => {
@@ -226,7 +256,7 @@ function evoCard() {
 function pickTrait(k) {
   A.click(); S.traits[k] = 1; const hp = P.hp;
   if (k === 'hide' || k === 'plume') G.setSpecies(STAGES[S.stage]); else G.sizeUpdate(true);
-  P.hp = Math.max(hp, P.maxHp); showScreen(''); cardUp = false; P.glow = 0; P.inv = 3; P.roarCD = 0; P.stam = 1; CAM.rate = 1.5;
+  P.hp = Math.max(hp, P.maxHp); showScreen(''); cardUp = false; P.glow = 0; P.inv = 3; P.roarCD = 0; P.stam = 1; CAM.rate = 1.5; emit('trait', k);
   setMode('play'); save(); toasts.length = 0; G.ui.toast(G.TRAITS[k].name, 'You are ' + (/^[AEIOU]/.test(P.sp.name) ? 'an ' : 'a ') + P.sp.name + ' now.');
 }
 
@@ -255,11 +285,11 @@ function pause() {
   const ul = $('pauseTraits'); ul.textContent = ''; const ks = Object.keys(S.traits);
   for (const k of ks) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = G.TRAITS[k].name + ' '; li.appendChild(b); li.appendChild(document.createTextNode(G.TRAITS[k].text)); ul.appendChild(li); }
   if (!ks.length) { const li = document.createElement('li'); li.textContent = 'No adaptations yet. Evolve to earn one.'; ul.appendChild(li); }
-  labels(); showScreen('pause');
+  labels(); showScreen('pause'); emit('pause');
 }
-function resume() { if (S.mode !== 'pause') return; showScreen(''); A.suspend(false); last = performance.now(); setMode('play'); }
+function resume() { if (S.mode !== 'pause') return; showScreen(''); A.suspend(false); last = performance.now(); setMode('play'); emit('resume'); }
 function labels() { $('btnSound').textContent = 'Sound: ' + (A.muted ? 'off' : 'on'); $('btnDetail').textContent = 'Detail: ' + (quality ? 'high' : 'low'); }
-function applyQuality() { G.pr = Math.min(window.devicePixelRatio || 1, quality ? 2 : 1); G.setFlora(quality ? 1 : .55); resize(); slowT = 0; ft = 16; }
+function applyQuality() { G.pr = Math.min(window.devicePixelRatio || 1, quality ? 2 : 1); G.setFlora(quality ? 1 : .55); resize(); slowT = 0; ft = 16; G.quality = quality; emit('quality', quality); }
 function bindMenus() {
   $('btnNew').addEventListener('click', () => { if (saved && !newArm) { newArm = 1; $('btnNew').textContent = 'Tap again to abandon your ' + SP[STAGES[saved.stage]].name; return; } newGame(); });
   $('btnCont').addEventListener('click', contGame);
@@ -271,7 +301,7 @@ function bindMenus() {
   $('btnDetail').addEventListener('click', () => { quality = quality ? 0 : 1; applyQuality(); labels(); save(); renderOnce(); });
   $('btnRestart').addEventListener('click', () => {
     if (!restartArm) { restartArm = 1; $('btnRestart').textContent = 'Tap again to erase this life'; return; }
-    saved = null; A.suspend(false); try { localStorage.setItem(KEY, JSON.stringify({ v: 1, muted: A.muted, quality, game: null })); } catch (e) {}
+    saved = null; A.suspend(false); try { localStorage.setItem(KEY, JSON.stringify({ v: 1, muted: A.muted, quality, mods: (G.modData || {}).profile, game: null })); } catch (e) {}
     fade(true, () => { showScreen(''); toTitle(); });
   });
 }
@@ -290,11 +320,19 @@ function hud(dt) {
   $('hpBar').classList.toggle('low', P.hp < P.maxHp * .3);
   $('growLbl').textContent = S.stage < 5 ? 'Next: ' + SP[STAGES[S.stage + 1]].name : S.apex ? 'Apex predator' : 'Almost full grown';
   $('btnSprint').style.setProperty('--p', (P.lust > 0 ? 1 : P.stam).toFixed(2));
-  const cd = S.traits.plume ? 4.5 : 9, rp = 1 - clamp(P.roarCD / cd, 0, 1);
+  const rp = 1 - clamp(P.roarCD / (P.roarMax || 9), 0, 1);
   $('btnRoar').style.setProperty('--p', rp.toFixed(2)); $('btnRoar').classList.toggle('wait', rp < 1);
 }
 const pv = new T.Vector3();
 function proj(x, y, z) { pv.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); if (pv.z > -cam.near) return null; pv.applyMatrix4(cam.projectionMatrix); return pv; }
+const pj = { x: 0, y: 0, on: false };
+G.project = (x, y, z) => { const p = cam ? proj(x, y, z) : null; if (!p) return null; pj.x = (p.x * .5 + .5) * G.vw; pj.y = (-p.y * .5 + .5) * G.vh; pj.on = Math.abs(p.x) < 1 && Math.abs(p.y) < 1; return pj; };
+G.camera = {
+  cut(spec, secs) { if (S.mode !== 'play' || reduce) return false; camCut = { t: Math.min(secs || 1.5, 4), o: typeof spec === 'function' ? null : spec, fn: typeof spec === 'function' ? spec : null }; return true; },
+  clear() { camCut = null; }, busy: () => !!camCut
+};
+G.slowmo = (scale, secs) => { if (S.mode !== 'play' || reduce) return; scale = clamp(scale, .15, 1); if (slowLeft <= 0 || scale < slowS) slowS = scale; slowLeft = Math.max(slowLeft, Math.min(secs || .6, 2.5)); };
+G.focus = { x: 0, y: 0, z: 0, L: 1 };
 function edgeArrow(dx, dz, col, size, pulse) {
   const a = Math.atan2(dz, dx), w = G.vw, h = G.vh, cx = w / 2, cy = h * .56, rx = w / 2 - 30, ry = Math.min(h * .3, h / 2 - 110);
   const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, s = size * (1 + .15 * Math.sin(pulse * 8));
@@ -332,6 +370,7 @@ function overlay(dt) {
     ox.globalAlpha = a; ox.font = (f.kind === 'grow' ? '600 20px ' : '600 16px ') + 'Barlow Condensed, sans-serif'; ox.lineWidth = 3; ox.strokeStyle = 'rgba(13,18,16,.8)'; ox.fillStyle = f.kind === 'grow' ? '#f2b03c' : '#f3ead8';
     ox.strokeText(f.txt, sx, sy); ox.fillText(f.txt, sx, sy); ox.globalAlpha = 1;
   }
+  if (G.emit) { ox.save(); G.emit('draw', ox, w, h); ox.restore(); ox.globalAlpha = 1; }
 }
 
 /* ---------- frame ---------- */
@@ -345,12 +384,13 @@ function frame(now) {
   const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
   if (S.mode === 'pause' || S.mode === 'boot') return;
   perf(dt);
-  let cx = P.x, cz = P.z, tl = P.L;
+  let cx = P.x, cz = P.z, tl = P.L, sdt = dt;
+  if (slowLeft > 0) { slowLeft -= dt; if (S.mode === 'play') sdt = dt * slowS; else slowLeft = 0; }
   switch (S.mode) {
     case 'title': titleUpdate(dt); cx = TP.x; cz = TP.z; tl = 12.3; break;
     case 'intro': introUpdate(dt); G.shadows(); break;
-    case 'play': for (let i = 0; i < (G.debug.steps || 1) && S.mode === 'play'; i++) { if (G.debug.bot) G.debug.bot(); else readInput(); G.simUpdate(dt); }
-      G.playerPose(dt); G.shadows();
+    case 'play': for (let i = 0; i < (G.debug.steps || 1) && S.mode === 'play'; i++) { if (G.debug.bot) G.debug.bot(); else readInput(); G.simUpdate(sdt); }
+      G.playerPose(sdt); G.shadows();
       if (S.danger >= 1 && !warned) { warned = true; G.ui.toast('Hunted', 'Sprint away, or roar to buy a moment.'); } break;
     case 'evolve': evolveUpdate(dt); G.idleUpdate(dt * .3); G.playerPose(dt); G.shadows(); break;
     case 'dead': deadUpdate(dt); G.idleUpdate(dt * .3); G.playerPose(dt * .5); G.shadows(); break;
@@ -358,10 +398,12 @@ function frame(now) {
   }
   CAM.Ls += (tl - CAM.Ls) * Math.min(1, dt * 1.6);
   if (S.apex && S.mode !== 'title') { const u = G.skyU().uMet.value; u.w = Math.min(1, u.w + dt * .08); }
-  G.worldUpdate(dt, cx, cz, CAM.Ls);
-  cameraUpdate(dt); G.worldCamera(); G.fx.update(dt);
+  const F = G.focus; F.x = cx; F.z = cz; F.L = tl; F.y = S.mode === 'title' ? TP.y : P.y;
+  G.worldUpdate(sdt, cx, cz, CAM.Ls);
+  cameraUpdate(dt); G.worldCamera(); G.fx.update(sdt);
+  emit('frame', dt, S.mode, sdt);
   G.renderer.render(G.scene, cam);
-  overlay(dt); hud(dt); toastUpdate(dt);
+  overlay(dt); hud(dt); toastUpdate(dt); noteUpdate(dt);
   A.setDanger(S.mode === 'play' ? (S.danger || 0) : 0); A.setNight(W.night || 0); A.update(dt);
   if (S.mode === 'play') { saveT += dt; if (saveT > 6) { saveT = 0; save(); } }
   window.__frames = (window.__frames || 0) + 1;
@@ -371,13 +413,14 @@ function start(data) {
   const st = data && data.v ? data : load();
   if (st) { if (st.muted) A.muted = true; if (st.quality === 0) quality = 0; saved = st.game && STAGES[st.game.stage] ? st.game : null; }
   try { G.initWorld($('gl')); } catch (e) { $('fail').hidden = false; $('fade').classList.remove('on'); return; }
-  cam = G.cam; cam.matrixAutoUpdate = true; ovc = $('ov'); ox = ovc.getContext('2d');
+  cam = G.cam; cam.matrixAutoUpdate = true; ovc = $('ov'); ox = ovc.getContext('2d'); G.quality = quality;
+  if (G.modsInit) G.modsInit(st && st.mods); // every feature module sets itself up here: the world, the player and G.ui all exist
   if (!quality) { G.pr = Math.min(window.devicePixelRatio || 1, 1); G.setFlora(.55); }
   bindInput(); bindMenus(); resize();
   toTitle(); last = performance.now(); requestAnimationFrame(frame);
   try { if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(snap); } catch (e) {}
 }
-G.debug = { CAM, save, start };
+G.save = save; G.debug = { CAM, save, start, pause, resume };
 if (window.claude && window.claude.hot && window.claude.hot.ready) window.claude.hot.ready(start);
 else start((window.claude && window.claude.hot && window.claude.hot.data) || null);
 })();

@@ -27,6 +27,7 @@ function def(o) {
   return r;
 }
 
+G.defSpecies = def;
 G.SP = {
   /* ---- your lineage ---- */
   compy: def({ name: 'Compsognathus', mean: 'elegant jaw', when: 'Late Jurassic · 150 million years ago', len: 1.0, j0: .6, mass: [.5, 3],
@@ -102,6 +103,7 @@ G.makeDino = (key, opt) => {
   const C = {};
   for (const k in sp.c) C[k] = G.col(sp.c[k]);
   if (opt.legend) { C.base = PALE.clone(); C.back = GOLD.clone(); C.stripe = GOLD.clone().multiplyScalar(.7); C.belly = G.col('#ffffff'); C.acc = GOLD.clone(); C.eye = G.col('#d8362a'); }
+  if (opt.pal) for (const k in opt.pal) if (C[k]) C[k] = G.col(opt.pal[k]);
   const colr = [], idx = [], rings = [], att = [], rigid = [[], []];
   let nv = 0;
   const addV = c => { colr.push(c.r, c.g, c.b); return nv++; };
@@ -182,6 +184,9 @@ G.makeDino = (key, opt) => {
     const a = attV(i, s * rx * .62, ry * .72, .014, C.back), b = attV(i, s * rx * .62, ry * .72, -.014, C.back), c = attV(i, s * rx * (.8 + .25 * big), ry * (.9 + .25 * big), 0, BONE); tri(a, b, c);
     if (sp.feat.spikes) { const d = attV(i, s * rx * .98, 0, .014, C.base), e = attV(i, s * rx * .98, 0, -.014, C.base), f = attV(i, s * (rx + .035), .004, 0, BONE); tri(d, e, f); }
   }
+  if (sp.feat.sail) { let pb = -1, pt = -1; const i0 = 3, i1 = nS - 3; // one tall fin along the back; feat.sail is its height in body lengths
+    for (let i = i0; i <= i1; i++) { const u = (i - i0) / (i1 - i0), h = sp.feat.sail * Math.pow(Math.sin(Math.PI * clamp(u * .9 + .05, 0, 1)), .7), b = attV(i, 0, S[i].ry * .85, 0, C.back), t = attV(i, 0, S[i].ry + h, 0, C.acc);
+      if (pb >= 0) { tri(pb, b, t); tri(pb, t, pt); } pb = b; pt = t; } }
   if (tr.plume || sp.feat.quills) for (let i = iHip + 1; i < nS; i++) { const ry = S[i].ry; const a = attV(i, 0, ry * .9, .016, C.back), b = attV(i, 0, ry * .9, -.016, C.back), c = attV(i, 0, ry + .03, -.026, C.acc); tri(a, b, c); }
 
   /* ---- skull + jaw (rigid on the neck) ---- */

@@ -2,7 +2,7 @@
 /* Tyrant Lizard — every sound is synthesised: roars, bites, footfalls, wind, insects, a low drone. */
 (() => {
 const { clamp } = G;
-const A = G.audio = { muted: false };
+const A = G.audio = { muted: false, ctx: null, out: null, noiseBuf: null, mix: { wind: 1, bugs: 1, drone: 1, beat: 1 } };
 let ctx = null, master, noiseBuf, wind, bugs, drone, droneF, danger = 0, beatT = 0, night = 0, chirpT = 3;
 
 A.init = () => {
@@ -24,6 +24,7 @@ A.init = () => {
   { droneF = filt('lowpass', 240, 1); drone = gain(.035); droneF.connect(drone); drone.connect(master);
     for (const f of [73.42, 73.9, 110, 146.6]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = gain(f > 140 ? .25 : .5); o.connect(g); g.connect(droneF); o.start(); }
     const l = ctx.createOscillator(), lg = gain(90); l.frequency.value = .05; l.connect(lg); lg.connect(droneF.frequency); l.start(); }
+  A.ctx = ctx; A.out = master; A.noiseBuf = noiseBuf; if (G.emit) G.emit('audio', ctx, master);
 };
 const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
 const filt = (type, f, q) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || 1; return b; };
@@ -89,10 +90,11 @@ A.setNight = n => { night = n; };
 A.update = dt => {
   if (!ctx || ctx.state !== 'running') return;
   const t = ctx.currentTime;
-  bugs.gain.setTargetAtTime(.012 * (1 - night) + .004, t, .5);
-  droneF.frequency.setTargetAtTime(240 + danger * 420, t, .4); drone.gain.setTargetAtTime(.035 + danger * .05, t, .4);
+  const mx = A.mix; wind.gain.setTargetAtTime(.05 * mx.wind, t, .5);
+  bugs.gain.setTargetAtTime((.012 * (1 - night) + .004) * mx.bugs, t, .5);
+  droneF.frequency.setTargetAtTime(240 + danger * 420, t, .4); drone.gain.setTargetAtTime((.035 + danger * .05) * mx.drone, t, .4);
   if (danger > .05) { beatT -= dt; if (beatT <= 0 && !A.muted) { beatT = .52 - danger * .14;
-    const o = ctx.createOscillator(), g = env(.5 * danger, t, .005, .03, .16); o.frequency.setValueAtTime(84, t); o.frequency.exponentialRampToValueAtTime(38, t + .16); o.connect(g); o.start(t); o.stop(t + .3); } }
+    const o = ctx.createOscillator(), g = env(.5 * danger * mx.beat, t, .005, .03, .16); o.frequency.setValueAtTime(84, t); o.frequency.exponentialRampToValueAtTime(38, t + .16); o.connect(g); o.start(t); o.stop(t + .3); } }
   chirpT -= dt;
   if (chirpT <= 0 && !A.muted) { chirpT = 1.5 + Math.random() * 5;
     if (night > .5) { for (let i = 0; i < 3; i++) { const tt = t + i * .09, o = ctx.createOscillator(), g = env(.03, tt, .004, .02, .04); o.frequency.value = 4100; o.connect(g); o.start(tt); o.stop(tt + .1); } }
