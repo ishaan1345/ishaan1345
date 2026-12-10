@@ -85,3 +85,19 @@ It's one HTML file with no build step and no dependencies. Open `index.html` in 
 To show a tip link on the end screen, set `TIP_URL` near the top of the script in `index.html`.
 
 Company and model names belong to their owners. The icons are hand-drawn doodles, not logos.
+
+---
+
+# Pond Therapy
+
+Throw heavy things onto a frozen pond until the stress is gone.
+
+**Play:** https://ishaan1345.github.io/ishaan1345/pond/
+
+- **Tap** the ice for a low skim. Pebbles bounce, and thin ice goes *pew* like a blaster.
+- **Hold** to heave it high. Logs, stumps and boulders crack the ice or smash straight through.
+- **Dark ice is thin ice.** The reticle shows the thickness in cm. Hit the same spot to weaken it until a whole shelf collapses.
+- Every hole gives you an **ice slab** to throw back. Your buddy finds you another rock or log every so often.
+- Each day starts with a reason to be stressed, and the stress creeps back while you stand around. Get it to 0% to finish the day. Mixing pews, cracks and holes in one throw makes a combo.
+
+One HTML file in `pond/`, no build step. All the sound is synthesized in the browser.
